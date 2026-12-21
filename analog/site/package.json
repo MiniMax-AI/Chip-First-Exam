@@ -1,0 +1,45 @@
+{
+  "name": "chip-first-exam-analog",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/prerender-home.mjs",
+    "preview": "vite preview",
+    "check": "tsc -b --noEmit",
+    "data:build": "node scripts/build-static-data.mjs",
+    "test": "npm run check && npm run test:public-provenance && npm run test:price-coverage && node scripts/vendor-logo-test.ts && node scripts/published-access-test.ts && node scripts/trajectory-parser-test.ts && node scripts/skill-pages-test.ts && node scripts/model-visibility-test.mjs && node scripts/model-release-display-test.mjs && node scripts/frontier-label-order-test.mjs && node scripts/model-filter-groups-test.mjs && node scripts/v2-tasks-page-test.mjs && node scripts/changelog-test.mjs",
+    "test:site": "npm run test",
+    "test:public-provenance": "node scripts/public-provenance-check.mjs",
+    "test:price-coverage": "node scripts/price-coverage-test.mjs",
+    "test:ui": "node scripts/click-test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/google-sans-code": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "dompurify": "^3.2.6",
+    "katex": "^0.19.1",
+    "marked": "^18.0.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-material-icon-theme": "^1.2.0",
+    "shiki": "^4.4.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/katex": "^0.16.8",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "esbuild": "^0.28.1",
+    "puppeteer-core": "^25.4.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analog Circuit Design Handbook"
+  short_description: "Plan, implement, simulate, and refine analog circuits"
+  default_prompt: "Use $analog-circuit-design-handbook to plan and execute this analog circuit design task."

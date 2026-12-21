@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analog Circuit Compact Workflow"
+  short_description: "Run a concise evidence-driven analog design loop"
+  default_prompt: "Use $analog-circuit-compact-workflow to solve this analog design task with a bounded workflow."

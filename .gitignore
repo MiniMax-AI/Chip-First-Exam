@@ -1,0 +1,15 @@
+# Node & Vite build output
+node_modules/
+dist/
+.prerender/
+vite.config.ts.timestamp-*
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log

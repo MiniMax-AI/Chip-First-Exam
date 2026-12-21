@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analog Circuit Knowledge"
+  short_description: "Route analog circuit design questions to concise domain guides"
+  default_prompt: "Use $analog-circuit-knowledge to identify the circuit family, build first-order budgets, and plan focused simulations."

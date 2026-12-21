@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analog Circuit Failure Tree"
+  short_description: "Diagnose analog simulation and signoff failures"
+  default_prompt: "Use $analog-circuit-failure-tree to diagnose this analog circuit failure and choose the next action."

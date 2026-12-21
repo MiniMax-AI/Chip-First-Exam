@@ -1,0 +1,30 @@
+/
+  Cache-Control: no-store, max-age=0
+
+/tasks
+  Cache-Control: no-store, max-age=0
+
+/tasks/*
+  Cache-Control: no-store, max-age=0
+
+/models/*
+  Cache-Control: no-store, max-age=0
+
+/skills/*
+  Cache-Control: no-store, max-age=0
+
+/changelog
+  Cache-Control: no-store, max-age=0
+
+/404.html
+  Cache-Control: no-store, max-age=0
+
+/data/*
+  Cache-Control: public, max-age=300
+
+# Vite hashes JS/CSS filenames. Fonts have stable names and must revalidate.
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
