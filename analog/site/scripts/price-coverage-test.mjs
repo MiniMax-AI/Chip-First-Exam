@@ -60,25 +60,35 @@ function loadPriceKeys() {
 }
 
 function checkPrices(priceKeys) {
-  const csvPath = path.join(REPO_DIR, "reports", "rollout_metrics.csv");
-  const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
-  const header = rows.shift();
-  const columns = Object.fromEntries(header.map((name, index) => [name, index]));
-  const models = new Map();
-  for (const row of rows) {
-    const modelSlug = row[columns.model_slug];
-    const modelWeb = row[columns.model_web];
-    if (modelSlug && !models.has(modelSlug)) models.set(modelSlug, modelWeb || modelSlug);
+  const reportsRoot = path.join(REPO_DIR, "reports");
+  const editions = fs
+    .readdirSync(reportsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && /^[0-9]{4}$/.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+  assert.ok(editions.length > 0, "Expected at least one YYMM edition under reports/");
+
+  for (const edition of editions) {
+    const csvPath = path.join(reportsRoot, edition, "rollout_metrics.csv");
+    const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
+    const header = rows.shift();
+    const columns = Object.fromEntries(header.map((name, index) => [name, index]));
+    const models = new Map();
+    for (const row of rows) {
+      const modelSlug = row[columns.model_slug];
+      const modelWeb = row[columns.model_web];
+      if (modelSlug && !models.has(modelSlug)) models.set(modelSlug, modelWeb || modelSlug);
+    }
+    const missing = [...models.entries()]
+      .filter(([slug, modelWeb]) => !priceKeys.has(modelWeb) && !priceKeys.has(slug))
+      .map(([slug, modelWeb]) => `${slug} (${modelWeb})`);
+    assert.deepEqual(
+      missing,
+      [],
+      `${edition}: Public models missing token prices: ${missing.join(", ")}`,
+    );
+    console.log(`${edition}: ${models.size} public model slugs have token prices.`);
   }
-  const missing = [...models.entries()]
-    .filter(([slug, modelWeb]) => !priceKeys.has(modelWeb) && !priceKeys.has(slug))
-    .map(([slug, modelWeb]) => `${slug} (${modelWeb})`);
-  assert.deepEqual(
-    missing,
-    [],
-    `Public models missing token prices: ${missing.join(", ")}`,
-  );
-  console.log(`2608: ${models.size} public model slugs have token prices.`);
 }
 
 const priceKeys = loadPriceKeys();

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { figuresDataUrl, LATEST_EDITION } from "../lib/editions";
 import { useJson } from "../lib/useData";
 import { useChartSize } from "../lib/useChartSize";
 import SectionHeading from "./SectionHeading";
@@ -424,10 +425,12 @@ function TimecourseCard({ figure }: { figure: FigureDefinition }) {
   );
 }
 
-export default function V2ResultsFigures() {
-  // This edition key bypasses an older four-hour edge-cache entry for the
-  // unversioned URL; the current endpoint itself revalidates every five minutes.
-  const figures = useJson<FigurePayload>("/data/figures.json");
+export default function V2ResultsFigures({
+  edition = LATEST_EDITION.id,
+}: {
+  edition?: string;
+}) {
+  const figures = useJson<FigurePayload>(figuresDataUrl(edition));
   const grouped = useMemo(() => {
     if (!figures.data) return { figures: [], error: null };
     try {

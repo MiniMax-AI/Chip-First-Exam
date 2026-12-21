@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
 import {
   formatMinutes,
@@ -174,6 +175,8 @@ function initialMetric(metrics: MetricConfig[]): MetricId {
 }
 
 export default function ScatterSection({
+  edition = LATEST_EDITION.id,
+  pinned = false,
   entries,
   visibleIds,
   onVisibleIdsChange,
@@ -183,6 +186,8 @@ export default function ScatterSection({
   onActivate,
   onClear,
 }: {
+  edition?: string;
+  pinned?: boolean;
   entries?: LeaderboardEntry[];
   visibleIds: Set<string> | null;
   onVisibleIdsChange: (next: Set<string> | null) => void;
@@ -433,6 +438,8 @@ export default function ScatterSection({
 
       {plottedEntries ? (
         <Chart
+          edition={edition}
+          pinned={pinned}
           entries={plottedEntries}
           metric={metric}
           labelsMode={labelsMode}
@@ -904,6 +911,8 @@ function buildGapPolygonPoints(
 }
 
 function Chart({
+  edition,
+  pinned,
   entries,
   metric,
   labelsMode,
@@ -913,6 +922,8 @@ function Chart({
   onActivate,
   onClear,
 }: {
+  edition: string;
+  pinned: boolean;
   entries: LeaderboardEntry[];
   metric: MetricConfig;
   labelsMode: LabelsMode;
@@ -1369,13 +1380,13 @@ function Chart({
               transform: `translate(${tipFlipX ? "calc(-100% - 14px)" : "14px"}, ${tipFlipY ? "14px" : "-100%"})`,
             }}
           >
-            <ChartTooltip entry={floatingTip.entry} />
+            <ChartTooltip entry={floatingTip.entry} edition={edition} pinned={pinned} />
           </div>
         )}
       </div>
       {narrow && activeEntry && (
         <div className="mt-2 border border-line bg-raised">
-          <ChartTooltip entry={activeEntry} />
+          <ChartTooltip entry={activeEntry} edition={edition} pinned={pinned} />
         </div>
       )}
     </div>
@@ -1510,7 +1521,15 @@ function Dot({
   );
 }
 
-function ChartTooltip({ entry: e }: { entry: ChartPoint }) {
+function ChartTooltip({
+  entry: e,
+  edition,
+  pinned,
+}: {
+  entry: ChartPoint;
+  edition: string;
+  pinned: boolean;
+}) {
   const { t } = useLocale();
   const logo = vendorLogo(e.vendor);
   return (
@@ -1522,7 +1541,7 @@ function ChartTooltip({ entry: e }: { entry: ChartPoint }) {
           <span className="size-1.5 rounded-full" style={{ background: e.fill }} />
         )}
         <a
-          href={modelPath(e.id)}
+          href={modelPath(e.id, edition, pinned)}
           className="pointer-events-auto font-data text-[12px] font-semibold underline-offset-2 hover:text-accent hover:underline"
         >
           {e.model}

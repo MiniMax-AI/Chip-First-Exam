@@ -1,3 +1,4 @@
+import { LATEST_EDITION } from "../lib/editions";
 import {
   modelVendor,
   vendorColor,
@@ -11,6 +12,8 @@ export default function ModelIdentity({
   id,
   model,
   effort,
+  edition = LATEST_EDITION.id,
+  pinned = false,
   variant = "row",
   link = true,
   className,
@@ -18,6 +21,8 @@ export default function ModelIdentity({
   id: string;
   model: string;
   effort: string | null;
+  edition?: string;
+  pinned?: boolean;
   variant?: "row" | "heading";
   link?: boolean;
   className?: string;
@@ -31,7 +36,7 @@ export default function ModelIdentity({
     : `min-w-0 truncate font-data text-[13px] font-medium sm:text-[14px]${link ? " underline-offset-2 hover:underline" : ""}`;
 
   const modelName = link ? (
-    <Link href={modelPath(id)} className={modelClass}>
+    <Link href={modelPath(id, edition, pinned)} className={modelClass}>
       {model}
     </Link>
   ) : (

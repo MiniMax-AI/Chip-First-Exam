@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { LATEST_EDITION } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
-import { RELEASE_LABEL } from "../lib/releaseLabels";
 import type { BenchmarkStats } from "../lib/types";
 
-export default function Hero({ stats }: { stats?: BenchmarkStats }) {
+export default function Hero({
+  stats,
+  edition = LATEST_EDITION.id,
+}: {
+  stats?: BenchmarkStats;
+  edition?: string;
+}) {
   const { t } = useLocale();
 
   return (
@@ -11,7 +17,7 @@ export default function Hero({ stats }: { stats?: BenchmarkStats }) {
       <div className="mx-auto max-w-6xl px-5 pt-3 pb-3 sm:px-8 sm:pt-4 sm:pb-4">
         {/* The release belongs in the title, as it does on every other task list. The title
             takes the full width; only the subtitle shares its row with the stats. */}
-        <h1 className="hero-title">{`${t.heroTitle} ${RELEASE_LABEL}`}</h1>
+        <h1 className="hero-title">{`${t.heroTitle} ${edition}`}</h1>
         <div className="mt-2.5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6 lg:gap-8">
         <div className="min-w-0">
           <p className="max-w-none text-[15px] leading-[1.55] text-muted sm:text-[16px] lg:whitespace-nowrap">

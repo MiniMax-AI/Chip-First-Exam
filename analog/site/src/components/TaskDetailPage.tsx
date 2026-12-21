@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { LATEST_EDITION, taskDetailDataUrl, tasksIndexDataUrl } from "../lib/editions";
 import { releaseTitle } from "../lib/releaseLabels";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
@@ -18,17 +19,19 @@ const NAV_LINK =
 
 export default function TaskDetailPage({
   id,
+  edition = LATEST_EDITION.id,
+  pinned = false,
   tasksPath = "/tasks",
-  dataBase = "/data/tasks",
 }: {
   id: string;
+  edition?: string;
+  pinned?: boolean;
   tasksPath?: string;
-  dataBase?: string;
 }) {
   const { t } = useLocale();
   const listHref = tasksPath;
-  const task = useJson<TaskDetail>(`${dataBase}/${id}.json`);
-  const index = useJson<TaskIndex>(`${dataBase}/index.json`);
+  const task = useJson<TaskDetail>(taskDetailDataUrl(id, edition));
+  const index = useJson<TaskIndex>(tasksIndexDataUrl(edition));
   const tasks = index.data?.tasks;
   const position = tasks?.findIndex((entry) => entry.id === id) ?? -1;
   const prev = position > 0 ? tasks?.[position - 1] : undefined;
@@ -38,9 +41,9 @@ export default function TaskDetailPage({
   const preservedScrollRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (prev) prefetchJson(`${dataBase}/${prev.id}.json`);
-    if (next) prefetchJson(`${dataBase}/${next.id}.json`);
-  }, [prev, next, dataBase]);
+    if (prev) prefetchJson(taskDetailDataUrl(prev.id, edition));
+    if (next) prefetchJson(taskDetailDataUrl(next.id, edition));
+  }, [prev, next, edition]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -112,12 +115,29 @@ export default function TaskDetailPage({
         </div>
       )}
 
-      {task.data && <TaskBody task={task.data} tasksPath={listHref} />}
+      {task.data && (
+        <TaskBody
+          task={task.data}
+          edition={edition}
+          pinned={pinned}
+          tasksPath={listHref}
+        />
+      )}
     </div>
   );
 }
 
-function TaskBody({ task, tasksPath }: { task: TaskDetail; tasksPath: string }) {
+function TaskBody({
+  task,
+  edition,
+  pinned,
+  tasksPath,
+}: {
+  task: TaskDetail;
+  edition: string;
+  pinned: boolean;
+  tasksPath: string;
+}) {
   const { t } = useLocale();
   const instructionHtml = useMemo(
     () =>
@@ -133,7 +153,7 @@ function TaskBody({ task, tasksPath }: { task: TaskDetail; tasksPath: string }) 
     <>
       <div className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-1 font-data text-[11px] text-faint sm:mt-6 sm:flex-nowrap sm:text-[13px]">
         <p className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <span className="hidden sm:inline">{releaseTitle()} · Task · </span>
+          <span className="hidden sm:inline">{releaseTitle(edition)} · Task · </span>
           <span className="break-all text-muted">{task.id}</span>
         </p>
         <TaskAuthors authors={task.authors} className="ml-auto shrink-0 text-right" />
@@ -158,7 +178,7 @@ function TaskBody({ task, tasksPath }: { task: TaskDetail; tasksPath: string }) 
         ))}
       </div>
 
-      <TaskSchematic key={task.id} id={task.id} title={task.title} />
+      <TaskSchematic key={`${edition}:${task.id}`} id={task.id} title={task.title} edition={edition} />
 
       <ReferenceResultSection result={task.referenceResult} />
 
@@ -172,7 +192,7 @@ function TaskBody({ task, tasksPath }: { task: TaskDetail; tasksPath: string }) 
         />
       </section>
 
-      <ArtifactsSection task={task} tasksPath={tasksPath} />
+      <ArtifactsSection task={task} edition={edition} pinned={pinned} tasksPath={tasksPath} />
     </>
   );
 }
@@ -194,9 +214,13 @@ const HASH_TO_TAB: Record<string, ArtifactKey> = {
 
 function ArtifactsSection({
   task,
+  edition,
+  pinned,
   tasksPath,
 }: {
   task: TaskDetail;
+  edition: string;
+  pinned: boolean;
   tasksPath: string;
 }) {
   const { t } = useLocale();
@@ -282,7 +306,14 @@ function ArtifactsSection({
       {trialsActive && (
         <ul className="border-b border-line">
           {task.results.models.map((model) => (
-            <ModelRow key={model.id} model={model} taskId={task.id} tasksPath={tasksPath} />
+            <ModelRow
+              key={model.id}
+              model={model}
+              taskId={task.id}
+              edition={edition}
+              pinned={pinned}
+              tasksPath={tasksPath}
+            />
           ))}
         </ul>
       )}
@@ -302,16 +333,20 @@ function ArtifactsSection({
 function ModelRow({
   model,
   taskId,
+  edition,
+  pinned,
   tasksPath,
 }: {
   model: TaskModelResult;
   taskId: string;
+  edition: string;
+  pinned: boolean;
   tasksPath: string;
 }) {
   const { t } = useLocale();
   return (
     <li className="grid grid-cols-[minmax(0,11.5rem)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-line-soft px-1 py-2.5 last:border-0 sm:grid-cols-[16rem_minmax(0,1fr)_auto] sm:gap-x-4 lg:grid-cols-[20rem_minmax(0,1fr)_auto]">
-      <ModelIdentity id={model.id} model={model.model} effort={model.effort} />
+      <ModelIdentity id={model.id} model={model.model} effort={model.effort} edition={edition} pinned={pinned} />
       <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 font-data text-[13px]">
         {model.trials.map((trial) => {
           const runId = `run-${trial.rollout.replace(/^R/i, "")}`;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LATEST_EDITION, schematicAssetUrl } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
 
 /** V2 tasks whose reference schematic has been withdrawn from public display. */
@@ -8,16 +9,24 @@ export const WITHDRAWN_V2_SCHEMATICS = new Set<string>([
 
 /**
  * The reference circuit drawn as a schematic, a self-contained SVG under
- * public/schematics/<task id>.svg. Tasks without one show nothing.
+ * public/schematics/<edition>/<task id>.svg. Tasks without one show nothing.
  *
  * The SVG embeds its fonts. An <img> that paints before they are decoded
  * keeps that first raster, with no text, so the figure is decoded off-screen
  * first and shown once its fonts have had a moment to load.
  */
-export default function TaskSchematic({ id, title }: { id: string; title: string }) {
+export default function TaskSchematic({
+  id,
+  title,
+  edition = LATEST_EDITION.id,
+}: {
+  id: string;
+  title: string;
+  edition?: string;
+}) {
   const { t } = useLocale();
   const withdrawn = WITHDRAWN_V2_SCHEMATICS.has(id);
-  const src = `/schematics/${encodeURIComponent(id)}.svg`;
+  const src = schematicAssetUrl(id, edition);
   const [state, setState] = useState<"loading" | "ready" | "missing">(
     withdrawn ? "missing" : "loading",
   );

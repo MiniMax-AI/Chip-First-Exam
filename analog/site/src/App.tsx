@@ -11,12 +11,24 @@ import Header from "./components/Header";
 import Hero from "./components/Hero";
 import LeaderboardTable from "./components/LeaderboardTable";
 import Footer from "./components/Footer";
+import {
+  editionHomePath,
+  editionTasksPath,
+  getEdition,
+  LATEST_EDITION,
+  leaderboardDataUrl,
+} from "./lib/editions";
 import { LocaleProvider, useLocale } from "./lib/i18n";
 import { matchDesignSkillPath } from "./lib/designSkillRoutes";
-import { replace, usePath } from "./lib/router";
-import { matchModelPath } from "./lib/modelRoutes";
+import { navigate, replace, usePath } from "./lib/router";
+import { matchModelPath, modelPath } from "./lib/modelRoutes";
 import { defaultVisibleIds } from "./lib/models";
-import { legacyRedirect, matchTaskPath, TASKS_PATH } from "./lib/taskRoutes";
+import {
+  legacyRedirect,
+  matchEditionHomePath,
+  matchTaskPath,
+  matchTrialPath,
+} from "./lib/taskRoutes";
 import { useJson } from "./lib/useData";
 import type { Leaderboard } from "./lib/types";
 
@@ -74,22 +86,44 @@ function AppShell() {
   const path = usePath();
   const canonicalRedirect = legacyRedirect(path);
   const taskRoute = matchTaskPath(path);
+  const trialRoute = matchTrialPath(path);
   const skillRoute = matchDesignSkillPath(path);
   const modelRoute = matchModelPath(path);
+  const homeRoute = matchEditionHomePath(path);
   const isExperimentSkill = !skillRoute && /^\/skills(?:\/|$)/.test(path);
+  const isChangeLog = /^\/changelog\/?$/.test(path);
 
   if (canonicalRedirect) return <CanonicalRedirect href={canonicalRedirect} />;
 
-  const trialMatch = path.match(
-    /^\/tasks\/([a-z0-9][a-z0-9-]*)\/runs\/([a-z0-9][a-z0-9-]*)\/(run-[1-9][0-9]*)\/?$/,
+  const activeEdition =
+    taskRoute?.edition ??
+    trialRoute?.edition ??
+    modelRoute?.edition ??
+    homeRoute?.edition ??
+    LATEST_EDITION.id;
+  const pinned = Boolean(
+    taskRoute?.pinned || trialRoute?.pinned || modelRoute?.pinned || homeRoute?.pinned,
   );
-  const isChangeLog = /^\/changelog\/?$/.test(path);
+
+  function handleEditionChange(nextEdition: string) {
+    if (nextEdition === activeEdition) return;
+    if (taskRoute || trialRoute) {
+      navigate(editionTasksPath(nextEdition));
+    } else if (modelRoute) {
+      navigate(modelPath(modelRoute.id, nextEdition));
+    } else {
+      navigate(editionHomePath(nextEdition));
+    }
+  }
 
   return (
     <div className="min-h-screen">
       <Header
-        tasksHref={TASKS_PATH}
-        leaderboardUrl="/data/leaderboard.json"
+        edition={activeEdition}
+        onEditionChange={handleEditionChange}
+        homeHref={editionHomePath(activeEdition, pinned)}
+        tasksHref={editionTasksPath(activeEdition, pinned)}
+        leaderboardUrl={leaderboardDataUrl(activeEdition)}
         wide={Boolean(taskRoute && !taskRoute.taskId)}
       />
       <main>
@@ -101,22 +135,34 @@ function AppShell() {
         ) : isExperimentSkill ? (
           <ExperimentSkillPage path={path} />
         ) : modelRoute ? (
-          <ModelDetailPage id={modelRoute.id} />
-        ) : trialMatch ? (
+          <ModelDetailPage
+            id={modelRoute.id}
+            edition={modelRoute.edition}
+            pinned={modelRoute.pinned}
+          />
+        ) : trialRoute ? (
           <TrialDetailPage
-            taskId={trialMatch[1]}
-            model={trialMatch[2]}
-            run={trialMatch[3]}
+            taskId={trialRoute.taskId}
+            model={trialRoute.model}
+            run={trialRoute.run}
+            edition={trialRoute.edition}
+            pinned={trialRoute.pinned}
+            tasksPath={trialRoute.tasksPath}
           />
         ) : taskRoute?.taskId ? (
           <TaskDetailPage
             id={taskRoute.taskId}
+            edition={taskRoute.edition}
+            pinned={taskRoute.pinned}
             tasksPath={taskRoute.tasksPath}
           />
         ) : taskRoute ? (
-          <TasksPage tasksPath={taskRoute.tasksPath} />
+          <TasksPage
+            edition={taskRoute.edition}
+            tasksPath={taskRoute.tasksPath}
+          />
         ) : (
-          <HomePage />
+          <HomePage key={activeEdition} edition={activeEdition} pinned={pinned} />
         )}
         </Suspense>
       </main>
@@ -169,11 +215,6 @@ function CanonicalRedirect({ href }: { href: string }) {
   return null;
 }
 
-/**
- * Mounts children (triggering their lazy chunk download) only when the
- * placeholder scrolls near the viewport, keeping chart code off the
- * initial-load critical path.
- */
 function LazySection({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -200,8 +241,9 @@ function LazySection({ children, fallback }: { children: ReactNode; fallback: Re
   return <div ref={ref}>{near ? children : fallback}</div>;
 }
 
-function HomePage() {
-  const leaderboard = useJson<Leaderboard>("/data/leaderboard.json");
+function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
+  const editionConfig = getEdition(edition);
+  const leaderboard = useJson<Leaderboard>(leaderboardDataUrl(edition));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
   const [hiddenVendors, setHiddenVendors] = useState<Set<string>>(() => new Set());
@@ -243,7 +285,7 @@ function HomePage() {
 
   return (
     <>
-      <Hero stats={leaderboard.data?.stats} />
+      <Hero stats={leaderboard.data?.stats} edition={edition} />
 
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 pb-20 sm:gap-16 sm:px-8 sm:pb-24">
         {leaderboard.error ? (
@@ -253,6 +295,8 @@ function HomePage() {
             <LazySection fallback={scatterFallback}>
               <Suspense fallback={scatterFallback}>
                 <ScatterSection
+                  edition={edition}
+                  pinned={pinned}
                   entries={leaderboard.data?.entries}
                   visibleIds={visibleIds}
                   onVisibleIdsChange={updateVisibleIds}
@@ -265,6 +309,8 @@ function HomePage() {
               </Suspense>
             </LazySection>
             <LeaderboardTable
+              edition={edition}
+              pinned={pinned}
               entries={leaderboard.data?.entries}
               visibleIds={visibleIds}
               onVisibleIdsChange={setVisibleIds}
@@ -273,11 +319,13 @@ function HomePage() {
               activeId={activeId}
               onActivate={toggleActive}
             />
-            <LazySection fallback={<FiguresFallback />}>
-              <Suspense fallback={<FiguresFallback />}>
-                <V2ResultsFigures />
-              </Suspense>
-            </LazySection>
+            {editionConfig.hasFigures && (
+              <LazySection fallback={<FiguresFallback />}>
+                <Suspense fallback={<FiguresFallback />}>
+                  <V2ResultsFigures edition={edition} />
+                </Suspense>
+              </LazySection>
+            )}
             <LazySection fallback={usageFallback}>
               <Suspense fallback={usageFallback}>
                 <UsageSection
@@ -294,7 +342,7 @@ function HomePage() {
         )}
         <LazySection fallback={null}>
           <Suspense fallback={null}>
-            <TaskExamplesSection />
+            <TaskExamplesSection edition={edition} pinned={pinned} />
           </Suspense>
         </LazySection>
       </div>

@@ -34,7 +34,7 @@ try {
 
   const mod = await import(pathToFileURL(path.join(temporary, "bundle.mjs")).href);
   const v2Csv = fs.readFileSync(
-    path.join(site, "../reports/rollout_metrics.csv"),
+    path.join(site, "../reports/2608/rollout_metrics.csv"),
     "utf8",
   );
 

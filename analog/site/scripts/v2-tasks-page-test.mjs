@@ -99,7 +99,7 @@ try {
     setItem: (k, v) => void store.set(k, String(v)),
   };
   globalThis.__PRELOADED__ = {
-    "/data/tasks/index.json": { version: "2608", tasks: sampleTasks },
+    "/data/2608/tasks/index.json": { version: "2608", tasks: sampleTasks },
   };
 
   const listHtml = mod.renderToStaticMarkup(
@@ -107,8 +107,8 @@ try {
       mod.LocaleProvider,
       null,
       mod.createElement(mod.TasksPage, {
+        edition: "2608",
         tasksPath: "/tasks",
-        dataUrl: "/data/tasks/index.json",
       }),
     ),
   );
@@ -126,7 +126,7 @@ try {
   assert.ok(mod.WITHDRAWN_V2_SCHEMATICS.has("sky130-fct-residue-amplifier-900msps"));
   assert.equal(
     fs.existsSync(
-      path.join(site, "public/schematics/sky130-fct-residue-amplifier-900msps.svg"),
+      path.join(site, "public/schematics/2608/sky130-fct-residue-amplifier-900msps.svg"),
     ),
     false,
   );

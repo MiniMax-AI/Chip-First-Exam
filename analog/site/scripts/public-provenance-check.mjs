@@ -14,7 +14,7 @@ const publicationRoots = (
   siteOnly
     ? [
         path.join(trackDir, "skills"),
-        path.join(trackDir, "reports", "rollout_metrics.csv"),
+        path.join(trackDir, "reports"),
       ]
     : [
         path.join(trackDir, "skills"),

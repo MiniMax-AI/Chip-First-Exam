@@ -1,5 +1,7 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { EDITIONS, LATEST_EDITION, leaderboardDataUrl } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
-import { RELEASE_LABEL, SITE_NAME, TRACK_NAME } from "../lib/releaseLabels";
+import { SITE_NAME, TRACK_NAME } from "../lib/releaseLabels";
 import LanguageSwitch from "./LanguageSwitch";
 import { Link } from "../lib/router";
 import { TASKS_PATH } from "../lib/taskRoutes";
@@ -7,12 +9,17 @@ import type { Leaderboard } from "../lib/types";
 import { useJson } from "../lib/useData";
 
 export default function Header({
+  edition = LATEST_EDITION.id,
+  onEditionChange,
+  homeHref = "/",
   tasksHref = TASKS_PATH,
-  leaderboardUrl = "/data/leaderboard.json",
+  leaderboardUrl = leaderboardDataUrl(edition),
   wide = false,
 }: {
+  edition?: string;
+  onEditionChange?: (nextEdition: string) => void;
+  homeHref?: string;
   tasksHref?: string;
-  /** Leaderboard endpoint used for the task count on the Tasks button. */
   leaderboardUrl?: string | null;
   wide?: boolean;
 }) {
@@ -27,7 +34,7 @@ export default function Header({
         } items-center justify-between gap-3 px-5 sm:px-8 min-[880px]:grid min-[880px]:grid-cols-[1fr_auto_1fr]`}
       >
         <div className="flex min-w-0 items-center gap-1.5 justify-self-start">
-          <Link href="/" className="flex min-w-0 items-center gap-2">
+          <Link href={homeHref} className="flex min-w-0 items-center gap-2">
             <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true" className="shrink-0">
               <rect width="32" height="32" rx="6" fill="var(--color-raised)" />
               <path
@@ -43,9 +50,7 @@ export default function Header({
               {SITE_NAME}
             </span>
           </Link>
-          <span className="rounded-md bg-raised px-1.5 py-0.5 font-data text-[11px] text-muted">
-            {TRACK_NAME} · {RELEASE_LABEL}
-          </span>
+          <EditionControl edition={edition} onEditionChange={onEditionChange} />
         </div>
         <Link
           href={tasksHref}
@@ -82,6 +87,94 @@ export default function Header({
         </div>
       </div>
     </header>
+  );
+}
+
+/** Static badge while only one YYMM edition exists; dropdown switcher once 2+ editions are registered. */
+function EditionControl({
+  edition,
+  onEditionChange,
+}: {
+  edition: string;
+  onEditionChange?: (nextEdition: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: PointerEvent) {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  if (EDITIONS.length <= 1 || !onEditionChange) {
+    return (
+      <span className="rounded-md bg-raised px-1.5 py-0.5 font-data text-[11px] text-muted">
+        {TRACK_NAME} · {edition}
+      </span>
+    );
+  }
+
+  return (
+    <div ref={rootRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex h-7 items-center gap-1 rounded-md px-1.5 font-data text-[11px] transition-colors hover:bg-raised hover:text-ink ${
+          open ? "bg-raised text-ink" : "bg-raised/60 text-muted"
+        }`}
+      >
+        <span>{TRACK_NAME} · {edition}</span>
+        <svg aria-hidden="true" viewBox="0 0 12 12" className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.25" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          role="listbox"
+          className="absolute top-full left-0 mt-1.5 w-36 border border-line bg-surface p-1 shadow-[0_16px_40px_rgb(0_0_0/0.28)]"
+        >
+          {EDITIONS.map((item) => {
+            const active = item.id === edition;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  setOpen(false);
+                  onEditionChange(item.id);
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left font-data text-[12px] font-semibold transition-colors ${
+                  active ? "bg-accent-soft/60 text-accent" : "text-muted hover:bg-raised/70"
+                }`}
+              >
+                <span>{item.id}</span>
+                {item.id === LATEST_EDITION.id && (
+                  <span className="text-[10px] font-normal text-faint">latest</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

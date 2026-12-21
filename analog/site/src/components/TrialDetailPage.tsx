@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LATEST_EDITION, taskRunsDataUrl } from "../lib/editions";
 import { releaseTitle } from "../lib/releaseLabels";
 import { Link } from "../lib/router";
 import { useLocale } from "../lib/i18n";
@@ -14,8 +15,6 @@ import ModelIdentity from "./ModelIdentity";
 
 type Tab = "trajectory" | "circuit" | "metrics";
 
-const RUNS_DATA_BASE = "/data/runs";
-const TASK_BASE = "/tasks";
 const TRAJECTORY_ORIGIN = (
   (import.meta.env.VITE_TRAJECTORY_ORIGIN as string | undefined) ?? ""
 )
@@ -26,13 +25,19 @@ export default function TrialDetailPage({
   taskId,
   model,
   run,
+  edition = LATEST_EDITION.id,
+  pinned = false,
+  tasksPath = "/tasks",
 }: {
   taskId: string;
   model: string;
   run: string;
+  edition?: string;
+  pinned?: boolean;
+  tasksPath?: string;
 }) {
   const { t } = useLocale();
-  const bundle = useJson<Record<string, TrialDetail>>(`${RUNS_DATA_BASE}/${taskId}.json`);
+  const bundle = useJson<Record<string, TrialDetail>>(taskRunsDataUrl(taskId, edition));
   const trial = bundle.data?.[`${model}/${run}`];
   const notFound = bundle.data != null && !trial;
   const [tab, setTab] = useState<Tab>("circuit");
@@ -40,7 +45,7 @@ export default function TrialDetailPage({
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
       <Link
-        href={`${TASK_BASE}/${taskId}`}
+        href={`${tasksPath}/${taskId}`}
         className="inline-flex min-h-9 items-center gap-1.5 text-[15px] text-muted transition-colors hover:text-ink"
       >
         <span aria-hidden="true">←</span> {t.backToTask}
@@ -56,6 +61,9 @@ export default function TrialDetailPage({
       {trial && (
         <TrialBody
           trial={trial}
+          edition={edition}
+          pinned={pinned}
+          tasksPath={tasksPath}
           tab={tab}
           onTab={setTab}
         />
@@ -66,10 +74,16 @@ export default function TrialDetailPage({
 
 function TrialBody({
   trial,
+  edition,
+  pinned,
+  tasksPath,
   tab,
   onTab,
 }: {
   trial: TrialDetail;
+  edition: string;
+  pinned: boolean;
+  tasksPath: string;
   tab: Tab;
   onTab: (tab: Tab) => void;
 }) {
@@ -86,7 +100,7 @@ function TrialBody({
   return (
     <>
       <p className="mt-4 font-data text-[11px] text-faint sm:mt-6 sm:text-[13px]">
-        <span className="hidden sm:inline">{releaseTitle()} · Trial · </span>
+        <span className="hidden sm:inline">{releaseTitle(edition)} · Trial · </span>
         <span className="break-all text-muted">
           {trial.taskId}/{trial.modelSlug}/{trial.runId}
         </span>
@@ -97,6 +111,8 @@ function TrialBody({
             id={trial.modelSlug}
             model={trial.model}
             effort={trial.effort}
+            edition={edition}
+            pinned={pinned}
             variant="heading"
           />
         </h1>
@@ -106,7 +122,7 @@ function TrialBody({
       </div>
       <p className="mt-2 font-data text-[12px] sm:text-[13px]">
         <Link
-          href={`${TASK_BASE}/${trial.taskId}`}
+          href={`${tasksPath}/${trial.taskId}`}
           className="break-words text-muted underline underline-offset-2 transition-colors hover:text-ink"
         >
           task: {trial.taskTitle}
@@ -165,6 +181,7 @@ function TrialBody({
       <div className="mt-4 sm:mt-6">
         {tab === "trajectory" && (
           <TrajectoryPane
+            edition={edition}
             taskId={trial.taskId}
             model={trial.modelSlug}
             run={trial.runId}
@@ -420,17 +437,19 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function TrajectoryPane({
+  edition,
   taskId,
   model,
   run,
 }: {
+  edition: string;
   taskId: string;
   model: string;
   run: string;
 }) {
   const { t } = useLocale();
   const url = TRAJECTORY_ORIGIN
-    ? `${TRAJECTORY_ORIGIN}/${taskId}/${model}/${run}.jsonl`
+    ? `${TRAJECTORY_ORIGIN}/${edition}/${taskId}/${model}/${run}.jsonl`
     : null;
   const raw = useText(url);
   const steps = useMemo(

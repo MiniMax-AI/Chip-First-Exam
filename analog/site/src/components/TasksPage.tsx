@@ -6,7 +6,8 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { RELEASE_TIMELINE } from "../lib/releaseLabels";
+import { LATEST_EDITION, tasksIndexDataUrl } from "../lib/editions";
+import { editionTimeline, releaseTitle } from "../lib/releaseLabels";
 import { useLocale, type Messages } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { taskCategoryLabel, V2_CATEGORY_ORDER } from "../lib/taskCategories";
@@ -155,19 +156,29 @@ function V2Badge({
 }
 
 export default function TasksPage({
+  edition = LATEST_EDITION.id,
   tasksPath = "/tasks",
-  dataUrl = "/data/tasks/index.json",
+  dataUrl,
 }: {
+  edition?: string;
   tasksPath?: string;
   dataUrl?: string;
 }) {
-  return <V2CatalogPage tasksPath={tasksPath} dataUrl={dataUrl} />;
+  return (
+    <V2CatalogPage
+      edition={edition}
+      tasksPath={tasksPath}
+      dataUrl={dataUrl ?? tasksIndexDataUrl(edition)}
+    />
+  );
 }
 
 function V2CatalogPage({
+  edition,
   tasksPath,
   dataUrl,
 }: {
+  edition: string;
   tasksPath: string;
   dataUrl: string;
 }) {
@@ -261,10 +272,10 @@ function V2CatalogPage({
 
   return (
     <div className="mx-auto max-w-[90rem] px-5 pt-3 pb-20 sm:px-8 sm:pt-4 sm:pb-24">
-      <h1 className="hero-title">{t.tasksV2Title}</h1>
+      <h1 className="hero-title">{releaseTitle(edition)}</h1>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
         <p className="font-data text-[12px] text-faint">
-          {RELEASE_TIMELINE[zh ? "zh" : "en"]}
+          {editionTimeline(edition)[zh ? "zh" : "en"]}
         </p>
         <div role="tablist" className="flex border border-line font-data text-[11px]">
           {(["list", "stats"] as const).map((v) => (

@@ -63,7 +63,7 @@ assert.equal(resolveExperimentSkillLink("analog-circuit-knowledge/SKILL.md", "#r
 assert.equal(resolveExperimentSkillLink("analog-circuit-knowledge/SKILL.md", "https://example.com"), "https://example.com");
 console.log(`Skill pages: ${documents} canonical documents, ${links} reference links, and existing version routes passed.`);
 
-const figureSource = JSON.parse(fs.readFileSync(path.resolve(root, "../reports/figures.json"), "utf8"));
+const figureSource = JSON.parse(fs.readFileSync(path.resolve(root, "../reports/2608/figures.json"), "utf8"));
 const before = JSON.stringify(figureSource);
 const grouped = groupPaperSkillFigures(figureSource.figures);
 assert.equal(JSON.stringify(figureSource), before, "Grouping must not mutate raw observations");

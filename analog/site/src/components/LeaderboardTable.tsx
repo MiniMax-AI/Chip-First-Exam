@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
 import {
   formatMinutes,
@@ -30,6 +31,8 @@ const COLUMNS: Array<{ key: SortKey; labelKey: keyof Messages }> = [
 const PASS_SCALE = 1;
 
 export default function LeaderboardTable({
+  edition = LATEST_EDITION.id,
+  pinned = false,
   entries,
   visibleIds,
   onVisibleIdsChange,
@@ -38,6 +41,8 @@ export default function LeaderboardTable({
   activeId,
   onActivate,
 }: {
+  edition?: string;
+  pinned?: boolean;
   entries?: LeaderboardEntry[];
   visibleIds: Set<string> | null;
   onVisibleIdsChange: (next: Set<string> | null) => void;
@@ -136,6 +141,8 @@ export default function LeaderboardTable({
               active={activeId === e.id}
               dimmed={activeId != null && activeId !== e.id}
               onActivate={() => onActivate(e.id)}
+              edition={edition}
+              pinned={pinned}
             />
           ))
         )}
@@ -189,6 +196,8 @@ export default function LeaderboardTable({
                   active={activeId === e.id}
                   dimmed={activeId != null && activeId !== e.id}
                   onActivate={() => onActivate(e.id)}
+                  edition={edition}
+                  pinned={pinned}
                 />
               ))
             )}
@@ -225,12 +234,16 @@ function ListItem({
   active,
   dimmed,
   onActivate,
+  edition,
+  pinned,
 }: {
   entry: LeaderboardEntry;
   rank: number;
   active: boolean;
   dimmed: boolean;
   onActivate: () => void;
+  edition: string;
+  pinned: boolean;
 }) {
   const { t } = useLocale();
   const logo = vendorLogo(entry.vendor);
@@ -267,7 +280,7 @@ function ListItem({
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
           )}
           <Link
-            href={modelPath(entry.id)}
+            href={modelPath(entry.id, edition, pinned)}
             onClick={(e) => e.stopPropagation()}
             className="truncate text-[13px] font-medium underline-offset-2 hover:text-accent hover:underline"
           >
@@ -330,12 +343,16 @@ function TableRow({
   active,
   dimmed,
   onActivate,
+  edition,
+  pinned,
 }: {
   entry: LeaderboardEntry;
   rank: number;
   active: boolean;
   dimmed: boolean;
   onActivate: () => void;
+  edition: string;
+  pinned: boolean;
 }) {
   const logo = vendorLogo(entry.vendor);
   const color = vendorColor(entry.vendor);
@@ -362,7 +379,7 @@ function TableRow({
             <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
           )}
           <Link
-            href={modelPath(entry.id)}
+            href={modelPath(entry.id, edition, pinned)}
             onClick={(e) => e.stopPropagation()}
             className="font-data text-[12px] font-medium underline-offset-2 hover:text-accent hover:underline"
           >

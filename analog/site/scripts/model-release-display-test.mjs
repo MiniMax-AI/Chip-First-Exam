@@ -26,7 +26,7 @@ try {
   await build({ entryPoints: [path.join(site, "shared/aggregate.ts")], outdir: temporary,
     outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm" });
   const { aggregateLeaderboard } = await import(pathToFileURL(path.join(temporary, "aggregate.mjs")));
-  const csvPath = path.join(site, "../reports/rollout_metrics.csv");
+  const csvPath = path.join(site, "../reports/2608/rollout_metrics.csv");
   const csv = fs.readFileSync(csvPath, "utf8");
   const leaderboard = aggregateLeaderboard(csv, "2026-10-26");
   const named = leaderboard.entries.filter(e => /^(gemini-4-argon|nemotron-3-5-super-vl)/.test(e.id));

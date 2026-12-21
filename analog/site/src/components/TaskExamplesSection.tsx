@@ -1,17 +1,24 @@
 import SectionHeading from "./SectionHeading";
+import { editionTasksPath, LATEST_EDITION, tasksIndexDataUrl } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { useJson } from "../lib/useData";
 import type { TaskIndex } from "../lib/types";
 import { taskCategoryLabel } from "../lib/taskCategories";
-import { TASKS_PATH } from "../lib/taskRoutes";
 import TaskAuthors from "./TaskAuthors";
 
 const PREVIEW_COUNT = 6;
 
-export default function TaskExamplesSection() {
+export default function TaskExamplesSection({
+  edition = LATEST_EDITION.id,
+  pinned = false,
+}: {
+  edition?: string;
+  pinned?: boolean;
+}) {
   const { t } = useLocale();
-  const index = useJson<TaskIndex>("/data/tasks/index.json");
+  const tasksPath = editionTasksPath(edition, pinned);
+  const index = useJson<TaskIndex>(tasksIndexDataUrl(edition));
   if (index.error || !index.data?.tasks.length) return null;
 
   const tasks = index.data.tasks;
@@ -25,7 +32,7 @@ export default function TaskExamplesSection() {
         {preview.map((task) => (
           <li key={task.id} className="border-r border-b border-line">
             <Link
-              href={`${TASKS_PATH}/${task.id}`}
+              href={`${tasksPath}/${task.id}`}
               className="group flex h-full flex-col px-4 py-4 transition-colors hover:bg-raised/35 sm:px-5 sm:py-5"
             >
               <h3 className="truncate text-[15px] font-semibold leading-snug tracking-tight group-hover:text-accent">
@@ -51,7 +58,7 @@ export default function TaskExamplesSection() {
         ))}
       </ul>
       <Link
-        href={TASKS_PATH}
+        href={tasksPath}
         className="mt-6 inline-flex h-10 items-center gap-1.5 border border-line px-4 text-sm text-muted transition-colors hover:border-ink/30 hover:bg-raised/35 hover:text-ink"
       >
         {allLabel}

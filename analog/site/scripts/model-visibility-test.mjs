@@ -24,7 +24,7 @@ try {
     assert.equal(isModelVisible(id), true, id);
   }
 
-  const csvPath = path.join(site, "../reports/rollout_metrics.csv");
+  const csvPath = path.join(site, "../reports/2608/rollout_metrics.csv");
   const csv = fs.readFileSync(csvPath, "utf8");
   const lines = csv.trim().split("\n");
   const header = lines[0].split(",");

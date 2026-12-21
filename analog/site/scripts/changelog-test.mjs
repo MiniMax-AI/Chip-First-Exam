@@ -27,7 +27,7 @@ try {
   await build({ entryPoints: [path.join(site, "shared/aggregate.ts")], outdir: temporary,
     outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
   const { aggregateLeaderboard } = await import(pathToFileURL(path.join(temporary, "aggregate.mjs")));
-  const csv = fs.readFileSync(path.join(site, "../reports/rollout_metrics.csv"), "utf8");
+  const csv = fs.readFileSync(path.join(site, "../reports/2608/rollout_metrics.csv"), "utf8");
   const labels = aggregateLeaderboard(csv, "changelog-test").entries.map(modelLabel);
   assert.ok(labels.length > 0);
   const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

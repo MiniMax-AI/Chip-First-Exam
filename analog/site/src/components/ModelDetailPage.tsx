@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  editionHomePath,
+  editionTasksPath,
+  LATEST_EDITION,
+  modelDataUrl,
+} from "../lib/editions";
 import { releaseTitle } from "../lib/releaseLabels";
 import { useLocale } from "../lib/i18n";
 import { V2_EVALUATION_DATES, V2_RELEASE_DATES } from "../lib/releaseDates";
@@ -29,14 +35,22 @@ function shade(task: Pick<ModelTaskScore, "passes" | "total">): string {
   return "bg-rose/40";
 }
 
-export default function ModelDetailPage({ id }: { id: string }) {
+export default function ModelDetailPage({
+  id,
+  edition = LATEST_EDITION.id,
+  pinned = false,
+}: {
+  id: string;
+  edition?: string;
+  pinned?: boolean;
+}) {
   const { t } = useLocale();
-  const detail = useJson<ModelDetail>(`/data/models/${id}.json`);
+  const detail = useJson<ModelDetail>(modelDataUrl(id, edition));
 
   return (
     <div className="mx-auto max-w-6xl px-5 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
       <Link
-        href="/"
+        href={editionHomePath(edition, pinned)}
         className="inline-flex min-h-9 items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
       >
         <span aria-hidden="true">←</span> {t.modelResultsBack}
@@ -50,12 +64,27 @@ export default function ModelDetailPage({ id }: { id: string }) {
       )}
 
       {!detail.data && !detail.error && <ModelLoading />}
-      {detail.data && <ModelResults key={detail.data.entry.id} detail={detail.data} />}
+      {detail.data && (
+        <ModelResults
+          key={`${edition}:${detail.data.entry.id}`}
+          detail={detail.data}
+          edition={edition}
+          pinned={pinned}
+        />
+      )}
     </div>
   );
 }
 
-function ModelResults({ detail }: { detail: ModelDetail }) {
+function ModelResults({
+  detail,
+  edition,
+  pinned,
+}: {
+  detail: ModelDetail;
+  edition: string;
+  pinned: boolean;
+}) {
   const { t, locale } = useLocale();
   const { entry, tasks } = detail;
   const evaluationDate = V2_EVALUATION_DATES[entry.id];
@@ -72,9 +101,9 @@ function ModelResults({ detail }: { detail: ModelDetail }) {
   // Warm the browser cache with both neighbours, so stepping to them is instant.
   useEffect(() => {
     for (const peer of [previous, next]) {
-      if (peer) fetch(`/data/models/${peer.id}.json`).catch(() => {});
+      if (peer) fetch(modelDataUrl(peer.id, edition)).catch(() => {});
     }
-  }, [previous, next]);
+  }, [previous, next, edition]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -84,21 +113,22 @@ function ModelResults({ detail }: { detail: ModelDetail }) {
       const peer = event.key === "ArrowLeft" ? previous : event.key === "ArrowRight" ? next : null;
       if (!peer) return;
       event.preventDefault();
-      navigate(modelPath(peer.id));
+      navigate(modelPath(peer.id, edition, pinned));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [previous, next]);
+  }, [previous, next, edition, pinned]);
   const vendor = modelVendor(entry.id);
   const runs = Math.max(0, ...tasks.map((task) => task.total));
-  const taskHref = (taskId: string) => `/tasks/${taskId}`;
+  const tasksBase = editionTasksPath(edition, pinned);
+  const taskHref = (taskId: string) => `${tasksBase}/${taskId}`;
   const runHref = (taskId: string, runId: string) => `${taskHref(taskId)}/runs/${entry.id}/${runId}`;
 
   return (
     <>
       <header className="mt-6 sm:mt-10">
         <p className="font-data text-[11px] uppercase tracking-[0.14em] text-faint">
-          {VENDOR_NAMES[vendor] ?? vendor} · {releaseTitle()}
+          {VENDOR_NAMES[vendor] ?? vendor} · {releaseTitle(edition)}
         </p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
           <h1 className="min-w-0 max-w-full text-3xl font-bold tracking-[-0.04em] sm:text-5xl">
@@ -106,18 +136,36 @@ function ModelResults({ detail }: { detail: ModelDetail }) {
               id={entry.id}
               model={entry.model}
               effort={entry.effort}
+              edition={edition}
+              pinned={pinned}
               variant="heading"
             />
           </h1>
           {peers.length > 0 && (
             <div className="flex items-center gap-3">
-              {previous && <ModelStep peer={previous} label={t.modelPrevious} direction="previous" />}
+              {previous && (
+                <ModelStep
+                  peer={previous}
+                  edition={edition}
+                  pinned={pinned}
+                  label={t.modelPrevious}
+                  direction="previous"
+                />
+              )}
               <p className="font-data text-[13px] text-muted">
                 {t.modelRank}{" "}
                 <span className="text-3xl font-bold tabular-nums tracking-tight text-ink">#{rank}</span>{" "}
                 / {peers.length}
               </p>
-              {next && <ModelStep peer={next} label={t.modelNext} direction="next" />}
+              {next && (
+                <ModelStep
+                  peer={next}
+                  edition={edition}
+                  pinned={pinned}
+                  label={t.modelNext}
+                  direction="next"
+                />
+              )}
             </div>
           )}
         </div>
@@ -165,17 +213,21 @@ function ModelResults({ detail }: { detail: ModelDetail }) {
 /** An arrow to the neighbouring model on the leaderboard; the ← and → keys do the same. */
 function ModelStep({
   peer,
+  edition,
+  pinned,
   label,
   direction,
 }: {
   peer: Peer;
+  edition: string;
+  pinned: boolean;
   label: string;
   direction: "previous" | "next";
 }) {
   const name = `${label}: ${peer.model}${peer.effort ? ` [${peer.effort}]` : ""}`;
   return (
     <Link
-      href={modelPath(peer.id)}
+      href={modelPath(peer.id, edition, pinned)}
       title={name}
       className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-ink/30 hover:text-ink"
     >

@@ -67,7 +67,7 @@ try {
     pathToFileURL(path.join(temporary, "render-scatter.mjs")).href
   );
   const csv = fs.readFileSync(
-    path.join(site, "../reports/rollout_metrics.csv"),
+    path.join(site, "../reports/2608/rollout_metrics.csv"),
     "utf8",
   );
 
