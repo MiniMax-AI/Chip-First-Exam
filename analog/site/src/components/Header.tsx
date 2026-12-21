@@ -73,6 +73,15 @@ export default function Header({
               <span className="hidden sm:inline">{t.navChangelog}</span>
             </Link>
             <a
+              href="https://arxiv.org/abs/2609.33356"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="arXiv"
+              className="hidden items-center justify-center transition-colors hover:text-ink sm:flex"
+            >
+              <span>{t.navArxiv}</span>
+            </a>
+            <a
               href="https://github.com/MiniMax-AI/Chip-First-Exam"
               target="_blank"
               rel="noreferrer"

@@ -13,6 +13,32 @@ export default function Footer() {
 
         <div className="mt-6 flex flex-col gap-4 border-t border-line-soft pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] text-muted">© 2026 {SITE_NAME}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted">
+            <a
+              href="https://arxiv.org/abs/2609.33356"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              {t.footerPaper}
+            </a>
+            <a
+              href="https://github.com/MiniMax-AI/Chip-First-Exam/tree/main/analog/tasks/2608"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              {t.footerTasks}
+            </a>
+            <a
+              href="https://github.com/MiniMax-AI/Chip-First-Exam"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-ink"
+            >
+              {t.navGitHub}
+            </a>
+          </div>
         </div>
       </div>
     </footer>

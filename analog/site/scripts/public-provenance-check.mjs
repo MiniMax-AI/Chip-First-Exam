@@ -19,6 +19,7 @@ const publicationRoots = (
     : [
         path.join(trackDir, "skills"),
         path.join(trackDir, "reports"),
+        path.join(trackDir, "tasks"),
       ]
 ).filter((candidate) => fs.existsSync(candidate));
 
