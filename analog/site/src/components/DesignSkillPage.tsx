@@ -5,8 +5,10 @@ import v1Source from "../../public/skills/design-analog-circuits/v1.md?raw";
 import v2Source from "../../public/skills/design-analog-circuits/v2.md?raw";
 import v3Source from "../../public/skills/design-analog-circuits/v3.md?raw";
 import v4Source from "../../../skills/analog-circuit-knowledge/SKILL.md?raw";
+import { withBase } from "../lib/basePath";
 import { DESIGN_SKILL_ROOT, type DesignSkillVersion } from "../lib/designSkillRoutes";
 import { resolveExperimentSkillLink } from "../lib/experimentSkillRoutes";
+import { releaseTitle } from "../lib/releaseLabels";
 
 const VERSIONS: Array<{
   id: DesignSkillVersion;
@@ -51,7 +53,7 @@ function renderMarkdown(source: string, version: DesignSkillVersion) {
     renderer.link = function (token) {
       return Renderer.prototype.link.call(this, {
         ...token,
-        href: resolveExperimentSkillLink("analog-circuit-knowledge/SKILL.md", token.href),
+        href: withBase(resolveExperimentSkillLink("analog-circuit-knowledge/SKILL.md", token.href)),
       });
     };
   }
@@ -80,7 +82,7 @@ function SkillDocument({
   const html = useMemo(() => (source ? renderMarkdown(source, version.id) : ""), [source, version.id]);
   const rawHref = version.id === "v4"
     ? `data:text/markdown;charset=utf-8,${encodeURIComponent(source ?? "")}`
-    : `${DESIGN_SKILL_ROOT}/${version.id}.md`;
+    : withBase(`${DESIGN_SKILL_ROOT}/${version.id}.md`);
 
   return (
     <article className="min-w-0 border border-line bg-surface">
@@ -107,7 +109,7 @@ function SkillDocument({
           </a>
         </div>
       </header>
-      {version.id === "v4" && <a href="/skills/analog-circuit-knowledge" className="block border-b border-line px-5 py-3 text-sm text-accent underline underline-offset-4">Browse the topic index and all 53 reference documents →</a>}
+      {version.id === "v4" && <a href={withBase("/skills/analog-circuit-knowledge")} className="block border-b border-line px-5 py-3 text-sm text-accent underline underline-offset-4">Browse the topic index and all 53 reference documents →</a>}
       <div className={standalone ? "px-5 py-4 sm:px-8" : "h-[72vh] overflow-y-auto px-4 py-3"}>
         {error ? (
           <p className="text-sm text-rose">Could not load this version: {error}</p>
@@ -135,11 +137,11 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 pt-7 pb-20 sm:px-8 sm:pt-12 sm:pb-24">
-      <a href="/skills" className="mb-4 inline-block text-sm text-accent underline underline-offset-4">← All experiment Skills</a>
+      <a href={withBase("/skills")} className="mb-4 inline-block text-sm text-accent underline underline-offset-4">← All experiment Skills</a>
       <div className="flex flex-col gap-5 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="font-data text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
-            Analog Design Bench 2608
+            {releaseTitle()}
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-[-0.035em] sm:text-5xl">
             Analog Design Skill
@@ -149,7 +151,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
           </p>
         </div>
         <a
-          href={DESIGN_SKILL_ROOT}
+          href={withBase(DESIGN_SKILL_ROOT)}
           className="inline-flex min-h-10 w-fit items-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-muted hover:bg-raised"
         >
           Compare all versions
@@ -162,7 +164,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
           return (
             <a
               key={version.id}
-              href={`${DESIGN_SKILL_ROOT}/${version.id}`}
+              href={withBase(`${DESIGN_SKILL_ROOT}/${version.id}`)}
               className={`border px-4 py-3 transition-colors ${
                 active
                   ? "border-accent bg-accent/10 text-ink"

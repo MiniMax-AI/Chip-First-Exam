@@ -1,3 +1,5 @@
+import { withBase } from "./basePath.ts";
+
 /**
  * Central registry of dated YYMM editions for Chip First Exam · Analog.
  *
@@ -43,31 +45,31 @@ export function getEdition(id: string = LATEST_EDITION.id): EditionConfig {
 /* Static data & asset URL builders parameterized by YYMM edition. */
 
 export function leaderboardDataUrl(edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/leaderboard.json`;
+  return withBase(`/data/${edition}/leaderboard.json`);
 }
 
 export function figuresDataUrl(edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/figures.json`;
+  return withBase(`/data/${edition}/figures.json`);
 }
 
 export function modelDataUrl(modelId: string, edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/models/${modelId}.json`;
+  return withBase(`/data/${edition}/models/${modelId}.json`);
 }
 
 export function tasksIndexDataUrl(edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/tasks/index.json`;
+  return withBase(`/data/${edition}/tasks/index.json`);
 }
 
 export function taskDetailDataUrl(taskId: string, edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/tasks/${taskId}.json`;
+  return withBase(`/data/${edition}/tasks/${taskId}.json`);
 }
 
 export function taskRunsDataUrl(taskId: string, edition: string = LATEST_EDITION.id): string {
-  return `/data/${edition}/runs/${taskId}.json`;
+  return withBase(`/data/${edition}/runs/${taskId}.json`);
 }
 
 export function schematicAssetUrl(taskId: string, edition: string = LATEST_EDITION.id): string {
-  return `/schematics/${edition}/${encodeURIComponent(taskId)}.svg`;
+  return withBase(`/schematics/${edition}/${encodeURIComponent(taskId)}.svg`);
 }
 
 /* Canonical route builders (unprefixed for default latest edition unless pinned). */

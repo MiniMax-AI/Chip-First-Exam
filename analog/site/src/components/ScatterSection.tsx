@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { withBase } from "../lib/basePath";
 import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
 import {
@@ -1541,7 +1542,7 @@ function ChartTooltip({
           <span className="size-1.5 rounded-full" style={{ background: e.fill }} />
         )}
         <a
-          href={modelPath(e.id, edition, pinned)}
+          href={withBase(modelPath(e.id, edition, pinned))}
           className="pointer-events-auto font-data text-[12px] font-semibold underline-offset-2 hover:text-accent hover:underline"
         >
           {e.model}

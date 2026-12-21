@@ -1,14 +1,18 @@
 /**
- * Build-time prerender of the home page. Bundles the app for Node with
- * esbuild, stubs the browser globals the components touch during render,
- * renders "/" with public/data/leaderboard.json baked in, writes the pristine
- * SPA fallback shell to dist/404.html (and dist/csr.html), and injects the
- * prerendered markup + preloaded JSON into dist/index.html.
+ * Build-time prerender of "/" and static route shell emitter for GitHub Pages:
+ * - Injects SSR markup + preloaded leaderboard JSON into dist/index.html
+ * - Writes dist/.nojekyll and dist/404.html (fallback for dynamic /runs/... paths)
+ * - Writes HTTP 200 index.html shells for every known route (/tasks, /tasks/<id>,
+ *   /models/<id>, /<edition>/..., /changelog, /skills/...) so direct visits and
+ *   refreshes return 200 OK on GitHub Pages and static CDNs.
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
+
+const rawBase = process.env.VITE_BASE_PATH?.trim() || "/";
+const baseUrl = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
 const outDir = join(import.meta.dirname, ".prerender");
 rmSync(outDir, { recursive: true, force: true });
@@ -24,6 +28,7 @@ await build({
   jsx: "automatic",
   alias: { "react-dom/server": "react-dom/server.browser" },
   define: {
+    "import.meta.env.BASE_URL": JSON.stringify(baseUrl),
     "import.meta.env.VITE_TRAJECTORY_ORIGIN": JSON.stringify(
       process.env.VITE_TRAJECTORY_ORIGIN ?? "",
     ),
@@ -43,7 +48,6 @@ await build({
   }],
 });
 
-// Browser globals the component tree touches at render time.
 const store = new Map();
 globalThis.localStorage = {
   getItem: (k) => store.get(k) ?? null,
@@ -54,12 +58,15 @@ globalThis.matchMedia = () => ({
   addEventListener: () => {},
   removeEventListener: () => {},
 });
-globalThis.location = { pathname: "/", search: "" };
+globalThis.location = { pathname: baseUrl, search: "" };
 globalThis.window = globalThis;
 
-const { renderHome } = await import(pathToFileURL(join(outDir, "entry.mjs")).href);
+const { renderHome, EDITIONS, LATEST_EDITION } = await import(
+  pathToFileURL(join(outDir, "entry.mjs")).href
+);
 
-const distDir = join(import.meta.dirname, "../dist");
+const siteDir = join(import.meta.dirname, "..");
+const distDir = join(siteDir, "dist");
 const htmlPath = join(distDir, "index.html");
 const template = readFileSync(htmlPath, "utf8");
 
@@ -73,9 +80,51 @@ try {
 }
 
 const { html, data } = rendered;
-// Pristine SPA shell for deep links on static hosts (404.html / csr.html).
+
+// Prevent Jekyll filtering on GitHub Pages and provide SPA 404 fallback shell.
+writeFileSync(join(distDir, ".nojekyll"), "");
 writeFileSync(join(distDir, "404.html"), template);
 writeFileSync(join(distDir, "csr.html"), template);
+
+// Emit 200-OK route shells for known routes so direct opens/refreshes on GitHub Pages return HTTP 200.
+const staticRoutes = new Set([
+  "tasks",
+  "changelog",
+  "skills",
+  "skills/design-analog-circuits",
+  "skills/design-analog-circuits/v1",
+  "skills/design-analog-circuits/v2",
+  "skills/design-analog-circuits/v3",
+  "skills/design-analog-circuits/v4",
+]);
+
+for (const edition of EDITIONS) {
+  staticRoutes.add(edition.id);
+  staticRoutes.add(`${edition.id}/tasks`);
+  const lbPath = join(siteDir, "public/data", edition.id, "leaderboard.json");
+  if (existsSync(lbPath)) {
+    const lb = JSON.parse(readFileSync(lbPath, "utf8"));
+    for (const entry of lb.entries ?? []) {
+      staticRoutes.add(`${edition.id}/models/${entry.id}`);
+      if (edition.id === LATEST_EDITION.id) staticRoutes.add(`models/${entry.id}`);
+    }
+  }
+  const tasksPath = join(siteDir, "public/data", edition.id, "tasks/index.json");
+  if (existsSync(tasksPath)) {
+    const idx = JSON.parse(readFileSync(tasksPath, "utf8"));
+    for (const task of idx.tasks ?? []) {
+      staticRoutes.add(`${edition.id}/tasks/${task.id}`);
+      if (edition.id === LATEST_EDITION.id) staticRoutes.add(`tasks/${task.id}`);
+    }
+  }
+}
+
+for (const route of staticRoutes) {
+  const target = join(distDir, route, "index.html");
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, template);
+}
+
 const dataScript = `<script>window.__PRELOADED__=${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 const withRoot = template.replace('<div id="root"></div>', `<div id="root">${html}</div>`);
 if (withRoot === template) {
@@ -87,5 +136,7 @@ if (output === withRoot) {
 }
 writeFileSync(htmlPath, output);
 rmSync(outDir, { recursive: true, force: true });
-console.log("Prerendered home page:", html.length, "chars of HTML");
+console.log(
+  `Prerendered home page (${html.length} chars) + ${staticRoutes.size} static route shells (base="${baseUrl}")`,
+);
 process.exit(0);

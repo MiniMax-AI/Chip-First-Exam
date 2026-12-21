@@ -1,3 +1,5 @@
+import { withBase } from "./basePath.ts";
+
 export function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
@@ -74,7 +76,7 @@ export function vendorColor(vendor: string): string {
 
 /** Logos vendored in site/public/logos/, tinted with the vendor's chart color. */
 export function vendorLogo(vendor: string): string | null {
-  return vendor in VENDOR_COLORS ? `/logos/${vendor}.svg` : null;
+  return vendor in VENDOR_COLORS ? withBase(`/logos/${vendor}.svg`) : null;
 }
 
 const MODEL_VENDORS: Array<[prefix: string, vendor: string]> = [

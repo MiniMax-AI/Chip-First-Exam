@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "./index.css";
 import App, { reloadOnceOnStaleChunk } from "./App";
+import { stripBase } from "./lib/basePath";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", (event) => {
@@ -13,7 +14,7 @@ if (typeof window !== "undefined") {
 
 const root = document.getElementById("root")!;
 
-if (root.hasChildNodes() && window.location.pathname === "/") {
+if (root.hasChildNodes() && stripBase(window.location.pathname) === "/") {
   // Prerendered "/" HTML from scripts/prerender-home.mjs.
   hydrateRoot(
     root,

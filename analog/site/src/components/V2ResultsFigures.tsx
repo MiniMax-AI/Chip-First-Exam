@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { withBase } from "../lib/basePath";
 import { figuresDataUrl, LATEST_EDITION } from "../lib/editions";
 import { useJson } from "../lib/useData";
 import { useChartSize } from "../lib/useChartSize";
@@ -197,7 +198,7 @@ function TimecourseFigure({ figure }: { figure: FigureDefinition }) {
         />
         {skillHref ? (
           <a
-            href={skillHref}
+            href={withBase(skillHref)}
             className="underline decoration-line underline-offset-2 transition-colors hover:text-ink"
             title={`Read ${label}`}
           >

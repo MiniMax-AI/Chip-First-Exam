@@ -4,6 +4,7 @@ import {
   type MouseEventHandler,
   type ReactNode,
 } from "react";
+import { stripBase, withBase } from "./basePath.ts";
 
 const NAVIGATE_EVENT = "app:navigate";
 
@@ -18,11 +19,15 @@ function subscribe(callback: () => void) {
 
 export function usePath(): string {
   // Server snapshot: only "/" is prerendered.
-  return useSyncExternalStore(subscribe, () => window.location.pathname, () => "/");
+  return useSyncExternalStore(
+    subscribe,
+    () => stripBase(window.location.pathname),
+    () => "/",
+  );
 }
 
 export function navigate(path: string, options?: { preserveScroll?: boolean }) {
-  history.pushState(null, "", path);
+  history.pushState(null, "", withBase(path));
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
   if (!options?.preserveScroll) {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -30,7 +35,7 @@ export function navigate(path: string, options?: { preserveScroll?: boolean }) {
 }
 
 export function replace(path: string, options?: { preserveScroll?: boolean }) {
-  history.replaceState(null, "", path);
+  history.replaceState(null, "", withBase(path));
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
   if (!options?.preserveScroll) {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -62,7 +67,7 @@ export function Link({
     navigate(href, preserveScroll ? { preserveScroll: true } : undefined);
   }
   return (
-    <a href={href} className={className} title={title} onClick={onClick}>
+    <a href={withBase(href)} className={className} title={title} onClick={onClick}>
       {children}
     </a>
   );
