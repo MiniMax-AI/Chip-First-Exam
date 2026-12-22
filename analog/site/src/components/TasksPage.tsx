@@ -34,7 +34,6 @@ import type { TaskIndex, TaskIndexEntry } from "../lib/types";
 import { FilterChips } from "../design-system/FilterChips";
 import { TaskCardAuthors } from "./TaskAuthors";
 import LinkArrow from "./LinkArrow";
-import TaskChevron from "./TaskChevron";
 import { catalogSnapshot, isPlainClick, type CatalogOrder, type CatalogSnapshot } from "../lib/taskNavigation";
 
 export { v2VerificationMode };
@@ -80,6 +79,13 @@ const V2_CATEGORY_COLOR: Record<string, string> = {
   "sampling-switched-capacitor": "#98af3b",
   "rf-clock-high-speed": "#ef9439",
 };
+
+// The flow starts at the original category color. Keep both chart keys in that hue.
+function categoryPaint(category: string) {
+  const base = V2_CATEGORY_COLOR[category] ?? "#94a3b8";
+  const light = `color-mix(in srgb, ${base} 75%, white)`;
+  return { base, light, swatch: `linear-gradient(135deg, ${light}, ${base})` };
+}
 
 const V2_VERIFICATION_COLOR: Record<V2VerificationMode, string> = {
   pvt: "#505cdd",
@@ -152,13 +158,7 @@ function V2CatalogPage({
   const { locale, t } = useLocale();
   const zh = locale === "zh";
   const { token } = theme.useToken();
-  const controls = useMemo(() => {
-    const defaults = controlTheme(foundations(token));
-    return {
-      ...defaults,
-      token: { ...defaults.token, controlItemBgActiveHover: "#d9f4e8" },
-    };
-  }, [token]);
+  const controls = useMemo(() => controlTheme(foundations(token)), [token]);
   const index = useJson<TaskIndex>(dataUrl);
   const tasks = index.data?.tasks ?? [];
 
@@ -357,7 +357,7 @@ function V2CatalogPage({
         role="search"
         aria-label={zh ? "筛选任务" : "Filter tasks"}
       >
-        <ConfigProvider theme={controls} select={{ suffix: <TaskChevron /> }}>
+        <ConfigProvider theme={controls}>
           <Input
             aria-label={zh ? "搜索任务" : "Search tasks"}
             placeholder={zh ? "搜索 ADC、运放、VCO…" : "Search ADC, op-amp, VCO…"}
@@ -386,6 +386,7 @@ function V2CatalogPage({
           />
           <Select<CatalogOrder>
             aria-label={zh ? "任务排序" : "Sort tasks"}
+            popupMatchSelectWidth={180}
             value={order}
             onChange={setOrder}
             options={[
@@ -480,7 +481,7 @@ function CatalogSelect({
       maxTagPlaceholder={(items) => items.length === 1 ? items[0].label : `${label} (${items.length})`}
       options={values.map((value) => ({ value, label: format(value) }))}
       optionRender={({ label, value }) => (
-        <span className="flex justify-between gap-2 pr-1 text-[13px]">
+        <span className="flex justify-between gap-2 pr-1">
           {label}<span className="tabular-nums text-muted">{counts.get(String(value))}</span>
         </span>
       )}
@@ -651,6 +652,37 @@ function DonutCount({ total, highlighted }: { total: number; highlighted?: numbe
   return highlighted ?? intro ?? total;
 }
 
+const RING_RADIUS = 86;
+const RING_WIDTH = 28;
+const TAU = 2 * Math.PI;
+
+function ringPoint(radius: number, angle: number) {
+  return [120 + radius * Math.cos(angle), 120 + radius * Math.sin(angle)];
+}
+
+// Round the four corners separately so short slices keep their angular proportions.
+function ringSlice(start: number, end: number, width: number) {
+  const outer = RING_RADIUS + width / 2;
+  const inner = RING_RADIUS - width / 2;
+  const gap = Math.min(1.8 / RING_RADIUS, (end - start) / 8);
+  const a = start + gap;
+  const b = end - gap;
+  const corner = Math.min(5, (b - a) * inner / 3);
+  const arc = (r: number, from: number, to: number) =>
+    `A ${r} ${r} 0 ${Math.abs(to - from) > Math.PI ? 1 : 0} ${to > from ? 1 : 0} ${ringPoint(r, to)}`;
+  return [
+    `M ${ringPoint(outer, a + corner / outer)}`,
+    arc(outer, a + corner / outer, b - corner / outer),
+    `Q ${ringPoint(outer, b)} ${ringPoint(outer - corner, b)}`,
+    `L ${ringPoint(inner + corner, b)}`,
+    `Q ${ringPoint(inner, b)} ${ringPoint(inner, b - corner / inner)}`,
+    arc(inner, b - corner / inner, a + corner / inner),
+    `Q ${ringPoint(inner, a)} ${ringPoint(inner + corner, a)}`,
+    `L ${ringPoint(outer - corner, a)}`,
+    `Q ${ringPoint(outer, a)} ${ringPoint(outer, a + corner / outer)} Z`,
+  ].join(" ");
+}
+
 function V2CategoryDonut({
   tasks,
   zh,
@@ -668,16 +700,15 @@ function V2CategoryDonut({
     c,
     k: tasks.filter((task) => task.category === c).length,
   })).filter((d) => d.k > 0);
-  const R = 86;
-  const STROKE = 28;
-  const C = 2 * Math.PI * R;
-  const GAP = data.length > 1 ? 3 : 0;
+  const circumference = TAU * RING_RADIUS;
   let acc = 0;
   const segs = data.map((d) => {
-    const len = (C * d.k) / n;
-    const seg = { ...d, len, start: acc };
-    acc += len;
-    return seg;
+    const start = TAU * acc / n;
+    acc += d.k;
+    const end = TAU * acc / n;
+    const [x1, y1] = ringPoint(RING_RADIUS, start);
+    const [x2, y2] = ringPoint(RING_RADIUS, data.length === 1 ? Math.PI : end);
+    return { ...d, start, end, x1, y1, x2, y2, ...categoryPaint(d.c) };
   });
   const active = data.find((d) => d.c === hover);
 
@@ -686,43 +717,49 @@ function V2CategoryDonut({
       <div className="catalog-ring relative shrink-0">
         <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90 overflow-visible">
           <defs>
+            {segs.map(({ c, x1, y1, x2, y2, light, base }) => (
+              <linearGradient key={c} id={`ring-${c}`} gradientUnits="userSpaceOnUse" x1={x1} y1={y1} x2={x2} y2={y2}>
+                <stop stopColor={light} />
+                <stop offset="1" stopColor={base} />
+              </linearGradient>
+            ))}
             {/* The default mask bounds exclude part of the expanded hover stroke. */}
             <mask id="v2-donut-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
               <circle
                 cx="120"
                 cy="120"
-                r={R}
+                r={RING_RADIUS}
                 fill="none"
                 stroke="white"
-                strokeWidth={STROKE + 16}
-                strokeDasharray={C}
+                strokeWidth={RING_WIDTH + 16}
+                strokeDasharray={circumference}
                 className="stats-draw"
-                style={{ "--c": C } as CSSProperties}
+                style={{ "--c": circumference } as CSSProperties}
               />
             </mask>
           </defs>
-          <circle cx="120" cy="120" r={R} fill="none" stroke="var(--color-line-soft)" strokeWidth={STROKE} />
           <g mask="url(#v2-donut-mask)">
-            {segs.map((s) => (
-              <circle
-                key={s.c}
-                cx="120"
-                cy="120"
-                r={R}
-                fill="none"
-                stroke={V2_CATEGORY_COLOR[s.c] ?? "#94a3b8"}
-                strokeWidth={hover === s.c ? STROKE + 10 : STROKE}
-                strokeDasharray={`${Math.max(0.1, s.len - GAP)} ${C}`}
-                strokeDashoffset={-s.start}
-                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
-                style={{ opacity: hover && hover !== s.c ? 0.55 : 1 }}
-                onMouseEnter={() => setHover(s.c)}
-                onMouseLeave={() => setHover(null)}
-                onClick={() => onPick({ category: s.c })}
-              >
-                <title>{`${taskCategoryLabel(s.c, t)}: ${s.k}`}</title>
-              </circle>
-            ))}
+            {segs.map(({ c, k, start, end }) => {
+              const width = RING_WIDTH + (hover === c ? 10 : 0);
+              const paint = `url(#ring-${c})`;
+              return (
+                <g
+                  key={c}
+                  className="cursor-pointer motion-safe:transition-opacity duration-150"
+                  opacity={hover && hover !== c ? 0.55 : 1}
+                  onMouseEnter={() => setHover(c)}
+                  onMouseLeave={() => setHover(null)}
+                  onClick={() => onPick({ category: c })}
+                >
+                  <title>{`${taskCategoryLabel(c, t)}: ${k}`}</title>
+                  {segs.length === 1 ? (
+                    <circle cx="120" cy="120" r={RING_RADIUS} fill="none" stroke={paint} strokeWidth={width} />
+                  ) : (
+                    <path d={ringSlice(start, end, width)} fill={paint} className="motion-safe:transition-[d] duration-150" />
+                  )}
+                </g>
+              );
+            })}
           </g>
         </svg>
         <div className="catalog-ring-label">
@@ -753,7 +790,7 @@ function V2CategoryDonut({
             >
               <span
                 className="size-2.5 shrink-0 rounded-full"
-                style={{ background: V2_CATEGORY_COLOR[d.c] }}
+                style={{ background: categoryPaint(d.c).swatch }}
               />
               <span className="flex-1 text-[13px] font-medium text-[#285d94] underline decoration-dotted underline-offset-4">
                 {(zh ? V2_SHORT_CATEGORY_ZH : V2_SHORT_CATEGORY_EN)[d.c] ?? taskCategoryLabel(d.c, t)}
@@ -1008,7 +1045,7 @@ function V2PassRateWaffle({
                     <span
                       className="stats-pop block rounded-full"
                       style={{
-                        background: V2_CATEGORY_COLOR[task.category] ?? "#94a3b8",
+                        background: categoryPaint(task.category).swatch,
                         animationDelay: `${order++ * 14}ms`,
                       }}
                     />

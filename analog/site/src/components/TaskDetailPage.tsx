@@ -134,7 +134,7 @@ export default function TaskDetailPage({
   }
 
   return (
-    <div className="task-detail mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-8 sm:pt-7 sm:pb-24" style={detailStyle}>
+    <div className="task-detail site-wrap pt-5 pb-16 sm:pt-7 sm:pb-24" style={detailStyle}>
       <nav className="task-detail-nav flex items-center justify-between gap-2" aria-label={zh ? "任务导航" : "Task navigation"}>
         <Link
           href={listHref}
@@ -350,8 +350,8 @@ function ArtifactsSection({
 
   return (
     <section>
-      <div className="sticky top-[var(--header-height)] z-20 -mx-4 border-b border-line bg-bg/95 backdrop-blur-sm sm:static sm:z-auto sm:mx-0 sm:bg-transparent sm:backdrop-blur-none">
-        <div className="cfe-tab-row cfe-file-tabs px-4 sm:flex-wrap sm:px-0">
+      <div className="sticky top-[var(--header-height)] z-20 border-b border-line bg-bg/95 backdrop-blur-sm sm:static sm:z-auto sm:bg-transparent sm:backdrop-blur-none">
+        <div className="cfe-tab-row cfe-file-tabs sm:flex-wrap">
           {hasTrials && (
             <button
               onClick={() => toggle("trials")}

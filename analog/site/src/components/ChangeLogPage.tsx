@@ -29,7 +29,7 @@ export default function ChangeLogPage() {
   const dayFormat = new Intl.DateTimeFormat(intl, { month: "short", day: "numeric", timeZone: "UTC" });
 
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-10 pb-20 sm:px-8 sm:pt-14 sm:pb-24" data-testid="change-log-page">
+    <div className="site-wrap pt-10 pb-20 sm:pt-14 sm:pb-24" data-testid="change-log-page">
       <h1 className="text-[1.6rem] font-bold tracking-[-0.03em] sm:text-4xl">{t.changelogTitle}</h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
         {t.changelogIntro}{" "}
@@ -46,7 +46,7 @@ export default function ChangeLogPage() {
       {changeLogMonths(CHANGE_LOG, intl).map(({ month, days }) => (
         <section key={month} aria-label={month} className="mt-10">
           <h2 className="border-b border-line pb-2 text-[15px] font-semibold tracking-tight">{month}</h2>
-          <ol className="mt-3 grid gap-2.5">
+          <ol className="mt-3 grid max-w-3xl gap-2.5">
             {days.map((day) => (
               <li
                 key={day.date}

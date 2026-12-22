@@ -92,7 +92,11 @@ export function controlTheme({ color, space, radius, height }: Foundations): The
       Select: {
         ...field,
         activeOutlineColor: "rgba(40, 93, 148, .12)",
+        optionFontSize: 13,
+        optionLineHeight: "20px",
+        optionPadding: "6px 10px",
         optionActiveBg: color.soft,
+        controlItemBgActiveHover: "#d9f4e8",
         optionSelectedBg: "#e7f4ef",
         optionSelectedColor: color.accent,
         optionHeight: height.medium,

@@ -290,6 +290,8 @@
 .model-groups button:hover { border-color: #047857; }
 .model-groups button[aria-pressed=true] { color: #047857; border-color: #047857; background: #d9f4e8; }
 .model-panel ul {
+  display: grid;
+  row-gap: 2px;
   list-style: none;
   padding: 0;
   margin: 0;

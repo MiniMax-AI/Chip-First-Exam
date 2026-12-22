@@ -139,3 +139,18 @@
     text-wrap: balance;
   }
 }
+
+/* Non-searchable filters keep the current value visible while the list is open. */
+.ant-select.ant-select-single.ant-select-open:not(.ant-select-show-search) .ant-select-content-has-value {
+  opacity: 1;
+}
+.ant-select-dropdown .ant-select-dropdown-list-holder-inner { row-gap: 2px; }
+.ant-select-dropdown .ant-select-item.ant-select-item-option.ant-select-item-option-selected,
+.ant-select-dropdown .ant-select-item.ant-select-item-option {
+  border-radius: 5px;
+}
+.ant-select-dropdown .ant-select-item.ant-select-item-option-selected .ant-select-item-option-state {
+  color: inherit;
+  margin-left: 6px;
+  font-size: 12px;
+}

@@ -49,7 +49,7 @@ export default function ModelDetailPage({
   const detail = useJson<ModelDetail>(modelDataUrl(id, edition));
 
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
+    <div className="site-wrap pt-6 pb-16 sm:pt-10 sm:pb-24">
       <Link
         href={editionHomePath(edition, pinned)}
         className="cfe-action"

@@ -32,7 +32,7 @@ export default function ModelIdentity({
   const heading = variant === "heading";
   const evaluationDate = V2_EVALUATION_DATES[id];
   const modelClass = heading
-    ? `min-w-0 truncate font-data font-bold${link ? " underline-offset-4 hover:underline" : ""}`
+    ? `min-w-0 wrap-anywhere font-data font-bold leading-tight${link ? " underline-offset-4 hover:underline" : ""}`
     : `min-w-0 truncate font-data text-[13px] font-medium sm:text-[14px]${link ? " underline-offset-2 hover:underline" : ""}`;
 
   const modelName = link ? (

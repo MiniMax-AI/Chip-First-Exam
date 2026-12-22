@@ -142,7 +142,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
   const visible = selected ? VERSIONS.filter((version) => version.id === selected) : VERSIONS;
 
   return (
-    <div className="mx-auto max-w-[96rem] px-4 pt-7 pb-20 sm:px-8 sm:pt-12 sm:pb-24">
+    <div className="site-wrap pt-7 pb-20 sm:pt-12 sm:pb-24">
       <a href={hrefFor("/skills")} className="cfe-action mb-4">← All experiment Skills</a>
       <div className="flex flex-col gap-5 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -183,7 +183,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
         })}
       </nav>
 
-      <div className={selected ? "mx-auto max-w-5xl" : "grid gap-4 lg:grid-cols-2 2xl:grid-cols-4"}>
+      <div className={selected ? "max-w-5xl" : "grid gap-4 lg:grid-cols-2 2xl:grid-cols-4"}>
         {visible.map((version) => (
           <SkillDocument
             key={version.id}

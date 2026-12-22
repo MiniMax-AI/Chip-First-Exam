@@ -43,7 +43,7 @@ export default function TrialDetailPage({
   const [tab, setTab] = useState<Tab>("circuit");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
+    <div className="site-wrap pt-6 pb-16 sm:pt-10 sm:pb-24">
       <Link
         href={`${tasksPath}/${taskId}`}
         className="cfe-action"
@@ -158,8 +158,8 @@ function TrialBody({
         <Stat label={t.trialStatDuration} value={fmtDuration(trial.durationMs)} />
       </dl>
 
-      <div className="sticky top-[var(--header-height)] z-20 -mx-4 mt-6 border-b border-line bg-bg/90 backdrop-blur-sm sm:-mx-8 sm:mt-8 sm:px-0">
-        <div className="cfe-tab-row px-4 sm:px-8">
+      <div className="sticky top-[var(--header-height)] z-20 mt-6 border-b border-line bg-bg/90 backdrop-blur-sm sm:mt-8">
+        <div className="cfe-tab-row">
           {tabs.map(({ id, label }) => (
             <button
               key={id}
