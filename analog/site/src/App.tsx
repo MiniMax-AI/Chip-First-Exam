@@ -7,6 +7,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -98,6 +99,8 @@ function AppShell() {
   const homeRoute = matchEditionHomePath(path);
   const isExperimentSkill = !skillRoute && /^\/skills(?:\/|$)/.test(path);
   const isChangeLog = /^\/changelog\/?$/.test(path);
+  const currentSection =
+    homeRoute ? "overview" : isChangeLog ? "changelog" : taskRoute || trialRoute ? "tasks" : undefined;
 
   if (canonicalRedirect) return <CanonicalRedirect href={canonicalRedirect} />;
 
@@ -127,56 +130,79 @@ function AppShell() {
       <Header
         edition={activeEdition}
         onEditionChange={handleEditionChange}
-        currentSection={
-          homeRoute ? "overview" : isChangeLog ? "changelog" : taskRoute || trialRoute ? "tasks" : undefined
-        }
+        currentSection={currentSection}
         homeHref={editionHomePath(activeEdition, pinned)}
         tasksHref={editionTasksPath(activeEdition, pinned)}
         leaderboardUrl={leaderboardDataUrl(activeEdition)}
       />
-      <main>
-        <Suspense fallback={null}>
-        {isChangeLog ? (
-          <ChangeLogPage />
-        ) : skillRoute ? (
-          <DesignSkillPage selected={skillRoute.version} />
-        ) : isExperimentSkill ? (
-          <ExperimentSkillPage path={path} />
-        ) : modelRoute ? (
-          <ModelDetailPage
-            id={modelRoute.id}
-            edition={modelRoute.edition}
-            pinned={modelRoute.pinned}
-          />
-        ) : trialRoute ? (
-          <TrialDetailPage
-            taskId={trialRoute.taskId}
-            model={trialRoute.model}
-            run={trialRoute.run}
-            edition={trialRoute.edition}
-            pinned={trialRoute.pinned}
-            tasksPath={trialRoute.tasksPath}
-          />
-        ) : taskRoute?.taskId ? (
-          <TaskDetailPage
-            id={taskRoute.taskId}
-            edition={taskRoute.edition}
-            pinned={taskRoute.pinned}
-            tasksPath={taskRoute.tasksPath}
-          />
-        ) : taskRoute ? (
-          <TasksPage
-            edition={taskRoute.edition}
-            tasksPath={taskRoute.tasksPath}
-          />
-        ) : (
-          <HomePage key={activeEdition} edition={activeEdition} pinned={pinned} />
-        )}
-        </Suspense>
-      </main>
+      <Suspense fallback={<div className="min-h-screen" aria-hidden="true" />}>
+        <SectionContent section={currentSection}>
+          {isChangeLog ? (
+            <ChangeLogPage />
+          ) : skillRoute ? (
+            <DesignSkillPage selected={skillRoute.version} />
+          ) : isExperimentSkill ? (
+            <ExperimentSkillPage path={path} />
+          ) : modelRoute ? (
+            <ModelDetailPage
+              id={modelRoute.id}
+              edition={modelRoute.edition}
+              pinned={modelRoute.pinned}
+            />
+          ) : trialRoute ? (
+            <TrialDetailPage
+              taskId={trialRoute.taskId}
+              model={trialRoute.model}
+              run={trialRoute.run}
+              edition={trialRoute.edition}
+              pinned={trialRoute.pinned}
+              tasksPath={trialRoute.tasksPath}
+            />
+          ) : taskRoute?.taskId ? (
+            <TaskDetailPage
+              id={taskRoute.taskId}
+              edition={taskRoute.edition}
+              pinned={taskRoute.pinned}
+              tasksPath={taskRoute.tasksPath}
+            />
+          ) : taskRoute ? (
+            <TasksPage
+              edition={taskRoute.edition}
+              tasksPath={taskRoute.tasksPath}
+            />
+          ) : (
+            <HomePage key={activeEdition} edition={activeEdition} pinned={pinned} />
+          )}
+        </SectionContent>
+      </Suspense>
       <Footer />
     </div>
   );
+}
+
+// Inside Suspense so a first visit waits for the lazy page before starting motion.
+function SectionContent({ section, children }: { section?: string; children: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
+  const previous = useRef(section);
+  const fade = useRef<Animation | null>(null);
+
+  useLayoutEffect(() => {
+    const from = previous.current;
+    if (from === section) return;
+    previous.current = section;
+    // Cancel on the next change, not when Suspense replays layout effects.
+    fade.current?.cancel();
+
+    const content = main.current;
+    if (!content || !section || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const timing = { duration: 280, easing: "cubic-bezier(.22, .75, .25, 1)" };
+    fade.current = content.animate([{ opacity: 0.18 }, { opacity: 1 }], timing);
+    // On Overview only lift the hero. The chart measures its document position on mount.
+    content.firstElementChild?.animate([{ transform: "translateY(8px)" }, { transform: "none" }], timing);
+  }, [section]);
+
+  return <main ref={main}>{children}</main>;
 }
 
 function ChartFallback({
@@ -221,11 +247,11 @@ function FiguresFallback() {
 }
 
 function CanonicalRedirect({ href }: { href: string }) {
-  useEffect(() => replace(href), [href]);
+  useEffect(() => replace(href + location.search + location.hash), [href]);
   return null;
 }
 
-function LazySection({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+function LazySection({ id, children, fallback }: { id?: string; children: ReactNode; fallback: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
@@ -248,7 +274,7 @@ function LazySection({ children, fallback }: { children: ReactNode; fallback: Re
     return () => io.disconnect();
   }, [near]);
 
-  return <div ref={ref}>{near ? children : fallback}</div>;
+  return <div id={id} ref={ref} className={id ? "scroll-mt-16" : undefined}>{near ? children : fallback}</div>;
 }
 
 function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
@@ -257,6 +283,20 @@ function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [visibleIds, setVisibleIds] = useState<Set<string> | null>(null);
   const [hiddenVendors, setHiddenVendors] = useState<Set<string>>(() => new Set());
+
+  // Deep links may arrive before the client mounts or the leaderboard has rows.
+  // Keep lazy targets on their wrappers so the jump also triggers their loading.
+  useEffect(() => {
+    const hash = location.hash;
+    if (!leaderboard.data || !hash) return;
+    let active = true;
+    document.fonts.ready.then(() => {
+      if (active && location.hash === hash && window.scrollY === 0) {
+        document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+      }
+    });
+    return () => { active = false; };
+  }, [leaderboard.data]);
 
   function toggleActive(id: string) {
     setActiveId((prev) => (prev === id ? null : id));
@@ -302,7 +342,7 @@ function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
           <DataError message={leaderboard.error} />
         ) : (
           <>
-            <LazySection fallback={scatterFallback}>
+            <LazySection id="chart" fallback={scatterFallback}>
               <Suspense fallback={scatterFallback}>
                 <ScatterSection
                   edition={edition}
@@ -330,7 +370,7 @@ function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
               onActivate={toggleActive}
             />
             {editionConfig.hasFigures && (
-              <LazySection fallback={<FiguresFallback />}>
+              <LazySection id="v2-timecourse-results" fallback={<FiguresFallback />}>
                 <Suspense fallback={<FiguresFallback />}>
                   <V2ResultsFigures edition={edition} />
                 </Suspense>

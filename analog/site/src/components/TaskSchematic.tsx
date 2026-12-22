@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { cloneElement, useEffect, useState } from "react";
+import AntImage from "antd/es/image";
+import ExpandOutlined from "@ant-design/icons/es/icons/ExpandOutlined";
+import LinkArrow from "./LinkArrow";
 import { LATEST_EDITION, schematicAssetUrl } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
 
@@ -25,6 +28,7 @@ export default function TaskSchematic({
   edition?: string;
 }) {
   const { t } = useLocale();
+  const [expanded, setExpanded] = useState(false);
   const withdrawn = WITHDRAWN_V2_SCHEMATICS.has(id);
   const src = schematicAssetUrl(id, edition);
   const [state, setState] = useState<"loading" | "ready" | "missing">(
@@ -52,24 +56,39 @@ export default function TaskSchematic({
 
   if (withdrawn || state === "missing") return null;
   return (
-    <section className="mt-6 sm:mt-8" aria-label={t.taskSchematic}>
-      <a
-        href={src}
-        target="_blank"
-        rel="noopener"
-        title={t.taskSchematicOpen}
-        className="block border-y border-line py-4"
-      >
-        {state === "ready" ? (
-          <img
+    <section className="task-schematic" aria-label={t.taskSchematic}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2>{t.taskSchematic}</h2>
+        <div className="flex items-center gap-3">
+          <a href={src} target="_blank" rel="noopener" title={t.taskSchematicOpen}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-ink">
+            SVG <LinkArrow />
+          </a>
+          <button type="button" className="cfe-action" disabled={state !== "ready"}
+            aria-label={t.schematicExpand} title={t.schematicExpand}
+            aria-haspopup="dialog" aria-expanded={expanded} onClick={() => setExpanded(true)}>
+            <ExpandOutlined aria-hidden /> <span className="max-[360px]:sr-only">{t.schematicExpand}</span>
+          </button>
+        </div>
+      </div>
+      <div className="task-drawing">
+        {state === "ready" && (
+          <AntImage
             src={src}
             alt={`${t.taskSchematic}: ${title}`}
-            className="mx-auto block h-auto max-h-[75vh] w-full object-contain"
+            aria-label={t.taskSchematicOpen}
+            width="100%"
+            height="100%"
+            classNames={{ popup: { root: "schematic-preview" } }}
+            preview={{
+              cover: false,
+              open: expanded,
+              onOpenChange: setExpanded,
+              actionsRender: (bar, { icons }) => cloneElement(bar, {}, icons.zoomOutIcon, icons.zoomInIcon),
+            }}
           />
-        ) : (
-          <div className="h-48" aria-hidden="true" />
         )}
-      </a>
+      </div>
     </section>
   );
 }

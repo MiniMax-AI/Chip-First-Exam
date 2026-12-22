@@ -123,7 +123,7 @@ export default function UsageSection({
         <div className="usage-toolbar">
           <Tabs
             activeKey={viewId}
-            animated={false}
+            animated={{ inkBar: true, tabPane: false }}
             onChange={(key) => setViewId(key as UsageView)}
             items={VIEWS.map((candidate) => ({
               key: candidate.id,

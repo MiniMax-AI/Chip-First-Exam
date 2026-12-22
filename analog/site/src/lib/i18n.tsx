@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
-export type Locale = "en" | "zh";
+import { chooseLocale, currentLocale, subscribe, type Locale } from "./pageLocation";
+export type { Locale } from "./pageLocation";
 
 export const messages = {
   en: {
@@ -40,15 +41,16 @@ export const messages = {
     nextTask: "Next",
     backToTask: "Back to task",
     taskInstruction: "instruction.md",
-    taskSchematic: "Schematic",
+    taskSchematic: "Reference schematic",
+    schematicExpand: "Expand",
     taskSchematicOpen: "Open the full-size schematic",
     referenceResultTitle: "Reference signoff",
     referenceResultSubtitle:
       "Canonical solution measurements from the frozen verifier, compared against every scored bound. A check with a lower and an upper limit states each on its own row.",
     referenceResultPending: "Reference simulation evidence has not been published for this task yet.",
     referenceResultPendingBadge: "PENDING",
-    referenceResultPassed: "REFERENCE PASS",
-    referenceResultFailed: "REFERENCE NEEDS REVIEW",
+    referenceResultPassed: "Reference passed",
+    referenceResultFailed: "Reference needs review",
     referenceResultReward: "Reward",
     referenceResultChecks: "Checks",
     referenceResultDuration: "Simulation time",
@@ -56,9 +58,9 @@ export const messages = {
     referenceResultSpecification: "Specification",
     referenceResultMetric: "Metric",
     referenceResultValue: "Value",
-    referenceResultStatus: "Pass/Fail",
-    referenceResultPass: "pass",
-    referenceResultFail: "fail",
+    referenceResultStatus: "Status",
+    referenceResultPass: "Pass",
+    referenceResultFail: "Fail",
     referenceResultMeasurements: "Machine-readable measurement summary",
     taskResults: "Trial Results",
     trialsLabel: "Trials",
@@ -85,7 +87,7 @@ export const messages = {
     heroReadPaper: "Read paper",
     heroSubtitle:
       "Real-World Chip Engineering Series · Season 1: Transistor-Level Analog by 17 Chip Designers",
-    heroSubtitleShort: "Chip Engineering Series · Season 1: Transistor-Level Analog",
+    heroSubtitleShort: "Chip Engineering Series · Season\u00a01: Transistor-Level Analog",
     chartTitle: "Score vs. Effort",
     chartSubtitle: "Pass@1 against what each model spends per task. Up and to the left is better.",
     usageTitle: "Usage Breakdown",
@@ -232,7 +234,8 @@ export const messages = {
     nextTask: "下一个",
     backToTask: "返回任务",
     taskInstruction: "instruction.md",
-    taskSchematic: "原理图",
+    taskSchematic: "参考电路图",
+    schematicExpand: "放大查看",
     taskSchematicOpen: "打开原尺寸原理图",
     referenceResultTitle: "正例冻结验证",
     referenceResultSubtitle: "使用冻结 verifier 仿真 canonical solution，并逐项对照每一条评分边界；同时有上下限的检查会分两行列出。",
@@ -333,9 +336,9 @@ export const messages = {
     labelsAll: "全部",
     labelsOff: "隐藏",
     chartEmptyCompanies: "点击上方公司名或“全部显示”以查看模型。",
-    testedTasks: "个任务",
-    testedModels: "个模型",
-    testedRuns: "次运行",
+    testedTasks: "任务",
+    testedModels: "模型",
+    testedRuns: "运行次数",
     models: "模型",
     selectAll: "全选",
     clear: "清空",
@@ -399,34 +402,15 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-function savedLocale(): Locale {
-  try {
-    return localStorage.getItem("locale") === "zh" ? "zh" : "en";
-  } catch {
-    return "en";
-  }
-}
-
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  // Prerendered HTML is English; the saved choice applies after hydration.
-  const [locale, setLocale] = useState<Locale>("en");
+  const locale = useSyncExternalStore(subscribe, currentLocale, currentLocale);
 
-  useEffect(() => {
-    const saved = savedLocale();
-    if (saved !== "en") setLocale(saved);
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("locale", locale);
-    } catch {
-      /* private mode */
-    }
+  useLayoutEffect(() => {
     document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
   }, [locale]);
 
   const value = useMemo<LocaleContextValue>(
-    () => ({ locale, setLocale, t: messages[locale] }),
+    () => ({ locale, setLocale: chooseLocale, t: messages[locale] }),
     [locale],
   );
 

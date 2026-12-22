@@ -15,7 +15,7 @@ import FilterOutlined from "@ant-design/icons/es/icons/FilterOutlined";
 import LinkArrow from "../../components/LinkArrow";
 import ModelFilter from "../../components/ModelFilter";
 import { messages } from "../../lib/i18n";
-import { withBase } from "../../lib/basePath";
+import { pageHref } from "../../lib/pageLocation";
 import { benchmarkControls as sizes } from "../foundations";
 import { FilterChips } from "../FilterChips";
 import {
@@ -30,6 +30,7 @@ import type { Leaderboard, LeaderboardEntry } from "../../lib/types";
 type Size = "small" | "middle" | "large";
 
 export function Buttons({ zh, taskCount }: { zh: boolean; taskCount?: number }) {
+  const locale = zh ? "zh" : "en";
   const [size, setSize] = useState<Size>("middle");
   const [disabled, setDisabled] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -45,11 +46,11 @@ export function Buttons({ zh, taskCount }: { zh: boolean; taskCount?: number }) 
   return (
     <>
       <nav className="example-nav" aria-label={zh ? "站点导航示例" : "Site navigation example"}>
-        <a className="site-nav-link" href={withBase("/")} aria-current="page">{zh ? "概览" : "Overview"}</a>
-        <a className="site-nav-link" href={withBase("/tasks")}>
+        <a className="site-nav-link" href={pageHref("/", locale)} aria-current="page">{zh ? "概览" : "Overview"}</a>
+        <a className="site-nav-link" href={pageHref("/tasks", locale)}>
           {zh ? "任务库" : "Tasks"} <b className="site-task-count">{taskCount}</b>
         </a>
-        <a className="site-nav-link" href={withBase("/changelog")}>{zh ? "更新日志" : "Changelog"}</a>
+        <a className="site-nav-link" href={pageHref("/changelog", locale)}>{zh ? "更新日志" : "Changelog"}</a>
         <a href="https://arxiv.org/abs/2609.33356" target="_blank" rel="noreferrer">arXiv <LinkArrow navigation /></a>
       </nav>
       <p className="caption">
@@ -163,12 +164,12 @@ export function Switches({ zh, data }: { zh: boolean; data: Leaderboard | null }
           className="metric-tabs"
           activeKey={axis}
           onChange={setAxis}
-          animated={false}
+          animated={{ inkBar: true, tabPane: false }}
           items={axes.map((key) => ({ key, label: labels[key] }))}
         />
         <p className="caption">
-          {zh ? "高度" : "Height"} {sizes.toolbarHeight}px · {zh ? "外框圆角" : "Outer radius"} {sizes.toolbarRadius}px ·{" "}
-          {zh ? "选中项圆角" : "Active radius"} {sizes.tabRadius}px · {zh ? "左右内边距" : "Horizontal padding"} {sizes.tabInset}px
+          {zh ? "高度" : "Height"} {sizes.metricTabHeight}px · {zh ? "默认间距" : "Default gap"} {sizes.metricTabGap}px ·{" "}
+          {zh ? "滑动下划线" : "Sliding underline"} {sizes.navIndicatorHeight}px
         </p>
       </div>
       <div className="sample-heading">
@@ -186,7 +187,7 @@ export function Switches({ zh, data }: { zh: boolean; data: Leaderboard | null }
       <Tabs
         activeKey={group}
         onChange={setGroup}
-        animated={false}
+        animated={{ inkBar: true, tabPane: false }}
         items={groups.map(({ key: tab, name, short, items }) => ({
           key: tab,
           label: (

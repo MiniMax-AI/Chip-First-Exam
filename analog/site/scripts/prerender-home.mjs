@@ -71,9 +71,11 @@ const distDir = join(siteDir, "dist");
 const htmlPath = join(distDir, "index.html");
 const template = readFileSync(htmlPath, "utf8");
 
-let rendered;
+let rendered, chinese;
 try {
   rendered = renderHome();
+  globalThis.location.search = "?lang=zh";
+  chinese = renderHome().html;
 } catch (error) {
   console.warn("Prerender skipped:", error instanceof Error ? error.message : error);
   rmSync(outDir, { recursive: true, force: true });
@@ -127,7 +129,21 @@ for (const route of staticRoutes) {
 }
 
 const dataScript = `<script>window.__PRELOADED__=${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
-const withRoot = template.replace('<div id="root"></div>', `<div id="root">${html}</div>`);
+// The two locales share one set of data, styles and assets. Keep English as
+// the no-JS fallback and activate the Chinese markup before hydration.
+const withRoot = template.replace('<div id="root"></div>', () => `
+    <style>html[lang="zh-CN"] #root[data-prerender="en"] { display: none }</style>
+    <div id="root" data-prerender="en">${html}</div>
+    <template id="home-zh">${chinese}</template>
+    <script>
+      (() => {
+        const zh = document.getElementById("home-zh");
+        const root = document.getElementById("root");
+        if (document.documentElement.lang === "zh-CN") root.replaceChildren(zh.content);
+        root.removeAttribute("data-prerender");
+        zh.remove();
+      })();
+    </script>`);
 if (withRoot === template) {
   throw new Error("prerender: <div id=\"root\"></div> marker not found");
 }

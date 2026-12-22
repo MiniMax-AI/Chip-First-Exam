@@ -9,6 +9,7 @@ import { Link } from "../lib/router";
 import { TASKS_PATH } from "../lib/taskRoutes";
 import type { Leaderboard } from "../lib/types";
 import { useJson } from "../lib/useData";
+import RefreshBrand from "../design-system/RefreshBrand";
 import LanguageSwitch from "./LanguageSwitch";
 import LinkArrow from "./LinkArrow";
 
@@ -98,7 +99,7 @@ export default function Header({
     <header className="sticky top-0 z-50 h-[var(--header-height)] border-b border-line-soft bg-surface/95 backdrop-blur-md">
       <div className="site-wrap flex h-full items-center">
         <div className="relative flex shrink-0 items-center gap-1.5">
-          <Link href={homeHref} title={SITE_NAME} className="flex items-center gap-2">
+          <RefreshBrand zh={locale === "zh"} className="flex items-center gap-1 min-[370px]:gap-2">
             <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" className="max-md:size-6">
               <rect width="32" height="32" rx="7" fill="#0a0d13" />
               <path
@@ -110,16 +111,16 @@ export default function Header({
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="site-wordmark text-[14px] leading-tight font-semibold tracking-[-0.035em] whitespace-nowrap min-[375px]:text-[15px] md:text-[17px]">
+            <span className="site-wordmark text-[13px] min-[350px]:text-[14px] leading-tight font-semibold tracking-[-0.035em] whitespace-nowrap min-[375px]:text-[15px] md:text-[17px]">
               {SITE_NAME}
             </span>
-          </Link>
+          </RefreshBrand>
           <EditionControl edition={edition} onEditionChange={onEditionChange} />
         </div>
         <nav className="site-pages ml-6 hidden h-full items-center gap-4 text-[13px] md:flex lg:ml-12 lg:gap-6">
           {pages}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center text-[13px] font-[550] text-ink md:gap-4 lg:gap-5">
+        <div className="ml-auto flex shrink-0 items-center gap-2 text-[13px] font-[550] text-ink md:gap-4 lg:gap-5">
           <div className="site-resources hidden items-center gap-4 md:flex lg:gap-5">{resources}</div>
           <LanguageSwitch />
           <button
@@ -127,7 +128,7 @@ export default function Header({
             aria-label={menuLabel}
             aria-expanded={menuOpen}
             aria-haspopup="dialog"
-            className="flex size-10 cursor-pointer items-center justify-center rounded-lg text-[18px] hover:bg-bg md:hidden"
+            className="site-menu-trigger relative flex cursor-pointer items-center justify-center text-[15px] hover:bg-bg active:bg-raised md:hidden"
             onClick={() => setMenuOpen(true)}
           >
             <MenuOutlined />
@@ -136,10 +137,15 @@ export default function Header({
             title={menuLabel}
             open={menuOpen}
             onClose={closeMenu}
-            size="min(320px, 86vw)"
+            size="min(272px, 82vw)"
             closable={{ placement: "end" }}
             destroyOnHidden
-            styles={{ body: { padding: 16 } }}
+            styles={{
+              header: { padding: "8px 12px 8px 22px" },
+              title: { fontSize: 14, lineHeight: "20px" },
+              close: { width: 32, height: 32, fontSize: 14 },
+              body: { padding: 12 },
+            }}
           >
             <nav className="site-menu" aria-label={menuLabel}>
               {pages}
@@ -183,7 +189,8 @@ function EditionControl({
   if (EDITIONS.length <= 1 || !onEditionChange) {
     return (
       <span className="site-edition w-fit font-data text-[10px] leading-tight whitespace-nowrap md:text-[11px]">
-        {TRACK_NAME} · {edition}
+        {TRACK_NAME}<span className="max-[360px]:hidden"> · </span>
+        <span className="max-[360px]:block">{edition}</span>
       </span>
     );
   }

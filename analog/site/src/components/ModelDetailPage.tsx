@@ -1,3 +1,4 @@
+import SegmentTrack from "../design-system/SegmentTrack";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   editionHomePath,
@@ -448,7 +449,7 @@ function TaskTable({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <h2 className="text-lg font-bold tracking-tight sm:text-xl">{t.modelTasksTitle}</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented>
+          <SegmentTrack>
             {filters.map((item) => (
               <SegmentButton
                 key={String(item.id)}
@@ -459,16 +460,16 @@ function TaskTable({
                 <span className="count">{tasks.filter((task) => matches(task, item.id)).length}</span>
               </SegmentButton>
             ))}
-          </Segmented>
+          </SegmentTrack>
           {hasDifficulty && (
-            <Segmented>
+            <SegmentTrack>
               <SegmentButton active={sort === "outcome"} onClick={() => setSort("outcome")}>
                 {t.modelSortOutcome}
               </SegmentButton>
               <SegmentButton active={sort === "hardest"} onClick={() => setSort("hardest")}>
                 {t.modelSortHardest}
               </SegmentButton>
-            </Segmented>
+            </SegmentTrack>
           )}
         </div>
       </div>
@@ -532,14 +533,6 @@ function TaskTable({
         )}
       </div>
     </section>
-  );
-}
-
-function Segmented({ children }: { children: ReactNode }) {
-  return (
-    <div className="cfe-segments">
-      {children}
-    </div>
   );
 }
 

@@ -15,8 +15,7 @@
   container: chart-controls / inline-size;
   white-space: nowrap;
   gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--color-line);
+  box-shadow: inset 0 -1px var(--color-line);
 }
 
 .scatter-options {
@@ -70,7 +69,6 @@
 /* Keep the scale, labels and model picker on the same line when changing axes.
    Container queries handle the remaining space after gutters and scrollbars. */
 @media (width < 1200px) {
-  .scatter-toolbar .metric-tabs .ant-tabs-tab { padding-inline: 8px; }
   .scatter-options { gap: 8px; }
   .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 7px; }
 }
@@ -86,21 +84,14 @@
   }
 }
 @container chart-controls (width < 780px) {
-  .scatter-toolbar .metric-tabs .ant-tabs-tab { padding-inline: 6px; }
   .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 6px; }
   .scatter-options:has(> .ant-segmented) .label-options > span { display: none; }
 }
 @media (width < 768px) {
-  .scatter-controls { flex-direction: column; align-items: stretch; gap: 8px; }
+  .scatter-controls { flex-direction: column; align-items: stretch; gap: 10px; box-shadow: none; }
   .scatter-controls .scatter-options { margin: 0; }
   @container chart-controls (width >= 420px) {
     .scatter-options:has(> .ant-segmented) .label-options > span { display: inline; }
-  }
-  .scatter-toolbar .metric-tabs .ant-tabs-nav-list { width: 100%; }
-  .scatter-toolbar .metric-tabs .ant-tabs-tab {
-    flex: auto;
-    justify-content: center;
-    padding-inline: 4px;
   }
   .scatter-legend { gap: 4px 12px; }
   .scatter-vendors { display: block; }
@@ -117,10 +108,8 @@
   .scatter-options { gap: 5px; }
   .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 5px; }
   .scatter-options .cfe-model-picker .model-trigger { min-width: auto; padding-inline: 5px; }
-  .scatter-toolbar .metric-tabs .ant-tabs-tab { font-size: 11.5px; padding-inline: 2px; }
 }
 @container chart-controls (width < 330px) {
-  .scatter-toolbar .metric-tabs .ant-tabs-tab { font-size: 11px; padding-inline: 1px; letter-spacing: -.025em; }
   .scatter-options:has(> .ant-segmented) { gap: 4px; }
 
   .scatter-options:has(> .ant-segmented) .ant-segmented { font-size: 11px; }

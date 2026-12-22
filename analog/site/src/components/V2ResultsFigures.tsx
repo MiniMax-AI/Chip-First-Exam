@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { withBase } from "../lib/basePath";
+import { usePageHref } from "../lib/router";
 import { figuresDataUrl, LATEST_EDITION } from "../lib/editions";
 import { useJson } from "../lib/useData";
 import { useChartSize } from "../lib/useChartSize";
@@ -121,6 +121,7 @@ function percent(value: unknown) {
 }
 
 function TimecourseFigure({ figure }: { figure: FigureDefinition }) {
+  const hrefFor = usePageHref();
   const skillLegendRows = figure.id === "skill-version-timecourse-6h"
     ? SKILL_VERSION_LEGEND_ROWS
     : figure.id === "reference-topology-skill-timecourse-6h"
@@ -198,7 +199,7 @@ function TimecourseFigure({ figure }: { figure: FigureDefinition }) {
         />
         {skillHref ? (
           <a
-            href={withBase(skillHref)}
+            href={hrefFor(skillHref)}
             className="cfe-anchor transition-colors hover:text-ink"
             title={`Read ${label}`}
           >
@@ -448,7 +449,7 @@ export default function V2ResultsFigures({
     : TIMECOURSE_FIGURE_IDS.map((id) => ({ id } as FigureDefinition));
   return (
     <section>
-      <SectionHeading id="v2-timecourse-results" title="Performance Factors" />
+      <SectionHeading title="Performance Factors" />
       {figures.error || grouped.error ? (
         <p className="rounded-lg border border-rose/30 bg-surface px-4 py-3 text-sm text-rose">{figures.error || grouped.error}</p>
       ) : (

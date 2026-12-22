@@ -28,9 +28,14 @@
     <meta name="theme-color" content="#f6f8fa" />
     <link rel="canonical" href="https://chipfirstexam.ai/" />
     <script>
-      if (localStorage.locale === "zh") {
-        document.documentElement.lang = "zh-CN";
-      }
+      // Select the static home page before first paint, even on a slow connection.
+      (() => {
+        let lang = new URLSearchParams(location.search).get("lang");
+        if (lang !== "en" && lang !== "zh") {
+          try { lang = localStorage.getItem("locale"); } catch {}
+        }
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+      })();
     </script>
     <link
       rel="preload"

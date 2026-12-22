@@ -21,18 +21,18 @@ export default function Hero({
 
   return (
     <section className="site-wrap home-hero mb-6 pt-6 sm:mb-8 sm:pt-8">
-      <div className="grid items-center gap-y-4 sm:gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6">
-        <div className="min-w-0">
+      <div className="grid items-center gap-y-4 sm:gap-y-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-6">
+        <div className="min-w-0 sm:max-lg:col-span-2">
           <h1 className="font-display text-[clamp(1.125rem,5.95vw,3.125rem)] leading-[1.18] font-medium tracking-[-0.05em] text-ink lg:text-[clamp(2.5rem,4vw,3.125rem)]">
             {t.heroTitle} {edition}
           </h1>
-          <p className="mt-3 text-[14px] leading-relaxed text-pretty text-muted sm:text-balance sm:text-[15px]">
+          <p className="mt-3 text-[14px] leading-relaxed text-balance text-muted sm:text-[15px]">
             <span className="min-[860px]:hidden">{t.heroSubtitleShort}</span>
             <span className="hidden min-[860px]:inline">{t.heroSubtitle}</span>
           </p>
         </div>
         <div
-          className={`flex items-center divide-x divide-line lg:col-start-2 lg:row-span-2 lg:row-start-1 ${stats ? "" : "invisible"}`}
+          className={`flex items-center divide-x divide-line sm:col-start-2 sm:row-start-2 lg:row-start-1 ${stats ? "" : "invisible"}`}
           aria-hidden={stats ? undefined : true}
         >
           <a className="hero-stat" href="#leaderboard">
@@ -45,7 +45,7 @@ export default function Hero({
             <Stat value={stats?.rollouts} label={t.testedRuns} />
           </div>
         </div>
-        <div className="flex gap-2 sm:gap-3">
+        <div className="flex gap-2 sm:col-start-1 sm:row-start-2 sm:gap-3">
           <Button
             type="primary"
             size="large"
@@ -80,10 +80,10 @@ export default function Hero({
 function Stat({ value, label }: { value?: number; label: string }) {
   return (
     <>
-      <span className="text-base leading-tight font-semibold tracking-tight text-ink tabular-nums min-[375px]:text-lg sm:text-xl lg:text-[32px] lg:tracking-[-0.04em]">
+      <span className="hero-stat-label text-[12px] font-medium text-muted sm:text-[13px]">{label}</span>
+      <span className="hero-stat-value text-base leading-tight font-semibold tracking-tight text-ink tabular-nums min-[375px]:text-lg sm:text-xl lg:text-[32px] lg:tracking-[-0.04em]">
         {value?.toLocaleString("en-US") ?? "–"}
       </span>
-      <span className="hero-stat-label text-[12px] font-medium text-muted sm:text-[13px]">{label}</span>
     </>
   );
 }

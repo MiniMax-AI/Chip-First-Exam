@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import theme from "antd/es/theme";
+import { foundations } from "../design-system/foundations";
 import { LATEST_EDITION, taskDetailDataUrl, tasksIndexDataUrl } from "../lib/editions";
 import { releaseTitle } from "../lib/releaseLabels";
 import DOMPurify from "dompurify";
@@ -6,15 +8,21 @@ import { marked } from "marked";
 import FileExplorer from "./FileExplorer";
 import ModelIdentity from "./ModelIdentity";
 import { useLocale } from "../lib/i18n";
-import { Link, navigate } from "../lib/router";
-import { taskCategoryLabel } from "../lib/taskCategories";
+import { replacePageLocale } from "../lib/pageLocation";
+import { Link, navigate, replace } from "../lib/router";
+import { taskCategoryLabel, verificationBadgeLabel, v2VerificationMode } from "../lib/taskCategories";
 import { prefetchJson, useJson } from "../lib/useData";
 import type { TaskDetail, TaskFileStat, TaskIndex, TaskModelResult } from "../lib/types";
 import TaskAuthors from "./TaskAuthors";
 import ReferenceResultSection from "./ReferenceResultSection";
 import TaskSchematic from "./TaskSchematic";
+import ArrowLeftOutlined from "@ant-design/icons/es/icons/ArrowLeftOutlined";
+import CopyOutlined from "@ant-design/icons/es/icons/CopyOutlined";
+import CheckOutlined from "@ant-design/icons/es/icons/CheckOutlined";
+import TaskChevron from "./TaskChevron";
+import { catalogTaskIds, isPlainClick, taskSequence } from "../lib/taskNavigation";
 
-const NAV_LINK = "cfe-action";
+const NAV_LINK = "inline-flex size-8 items-center justify-center rounded-md border border-line text-ink transition-colors hover:bg-raised aria-disabled:pointer-events-none aria-disabled:text-faint aria-disabled:opacity-50 max-sm:size-9";
 
 export default function TaskDetailPage({
   id,
@@ -27,11 +35,29 @@ export default function TaskDetailPage({
   pinned?: boolean;
   tasksPath?: string;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const zh = locale === "zh";
+  const { token } = theme.useToken();
+  const detailStyle = useMemo(() => {
+    const { color, typography, radius, space } = foundations(token);
+    return {
+      ...Object.fromEntries(Object.entries(color).map(([key, value]) => [`--cfe-${key}`, value])),
+      ...Object.fromEntries(Object.entries(typography).flatMap(([key, value]) => [
+        [`--detail-${key}`, `${value.size}px`], [`--detail-${key}-line`, `${value.line}px`],
+      ])),
+      "--detail-radius": `${radius.large}px`,
+      "--detail-section-gap": `${space[7]}px`,
+    } as CSSProperties;
+  }, [token]);
   const listHref = tasksPath;
   const task = useJson<TaskDetail>(taskDetailDataUrl(id, edition));
   const index = useJson<TaskIndex>(tasksIndexDataUrl(edition));
-  const tasks = index.data?.tasks;
+  const sequence = catalogTaskIds(tasksPath);
+  const fromCatalog = sequence?.includes(id);
+  const tasks = useMemo(
+    () => index.data && taskSequence(index.data.tasks, id, sequence),
+    [index.data, id, sequence],
+  );
   const position = tasks?.findIndex((entry) => entry.id === id) ?? -1;
   const prev = position > 0 ? tasks?.[position - 1] : undefined;
   const next = position >= 0 ? tasks?.[position + 1] : undefined;
@@ -57,6 +83,7 @@ export default function TaskDetailPage({
         return;
       }
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (document.querySelector('.task-schematic [aria-expanded="true"]')) return;
       const el = event.target as HTMLElement | null;
       const tag = el?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el?.isContentEditable) {
@@ -66,11 +93,12 @@ export default function TaskDetailPage({
       if (!targetHref) return;
       event.preventDefault();
       preservedScrollRef.current = window.scrollY;
-      navigate(targetHref, { preserveScroll: true });
+      if (fromCatalog) replace(targetHref, { state: history.state, preserveScroll: true });
+      else navigate(targetHref, { preserveScroll: true });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [prevHref, nextHref]);
+  }, [prevHref, nextHref, fromCatalog]);
 
   useLayoutEffect(() => {
     if (preservedScrollRef.current === null || !task.data) return;
@@ -81,31 +109,61 @@ export default function TaskDetailPage({
     window.scrollTo({ top: y, left: 0, behavior: "instant" });
   }, [id, task.data]);
 
+  function step(direction: "left" | "right", href: string | null, title?: string) {
+    const label = direction === "left" ? t.previousTask : t.nextTask;
+    const icon = <TaskChevron direction={direction} />;
+    return href ? (
+      <Link
+        href={href}
+        title={title}
+        className={NAV_LINK}
+        onClick={(event) => {
+          if (!fromCatalog || !isPlainClick(event)) return;
+          event.preventDefault();
+          // Keep a single detail entry so browser Back always reaches the catalog.
+          replace(href, { state: history.state });
+        }}
+      >
+        {icon}<span className="sr-only">{label}</span>
+      </Link>
+    ) : (
+      <span className={NAV_LINK} aria-disabled="true">
+        {icon}<span className="sr-only">{label}</span>
+      </span>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
-      <div className="grid grid-cols-3 items-center gap-2">
-        {prev && prevHref ? (
-          <Link href={prevHref} title={prev.title} className={NAV_LINK}>
-            <span aria-hidden="true">←</span> {t.previousTask}
-          </Link>
-        ) : (
-          <span className={`${NAV_LINK} pointer-events-none text-faint`} aria-disabled="true">
-            <span aria-hidden="true">←</span> {t.previousTask}
-          </span>
-        )}
-        <Link href={listHref} className={`${NAV_LINK} justify-self-center`}>
-          <span aria-hidden="true">↑</span> {t.backToTasks}
+    <div className="task-detail mx-auto max-w-6xl px-4 pt-5 pb-16 sm:px-8 sm:pt-7 sm:pb-24" style={detailStyle}>
+      <nav className="task-detail-nav flex items-center justify-between gap-2" aria-label={zh ? "任务导航" : "Task navigation"}>
+        <Link
+          href={listHref}
+          className="inline-flex items-center gap-2 py-2 text-sm font-semibold text-muted hover:text-ink"
+          onClick={(event) => {
+            if (!fromCatalog || !isPlainClick(event)) return;
+            event.preventDefault();
+            // The in-page return link carries the current language. Native Back
+            // independently follows the language in the historical URL.
+            window.addEventListener("popstate", () => {
+              if (history.state?.taskCatalog?.tasksPath === tasksPath) replacePageLocale(locale);
+            }, { once: true, capture: true });
+            history.back();
+          }}
+        >
+          <ArrowLeftOutlined aria-hidden />
+          <span className="hidden sm:inline">{zh ? "返回任务列表" : "Back to Tasks"}</span>
+          <span className="sm:hidden">{t.backToTasks}</span>
         </Link>
-        {next && nextHref ? (
-          <Link href={nextHref} title={next.title} className={`${NAV_LINK} justify-self-end`}>
-            {t.nextTask} <span aria-hidden="true">→</span>
-          </Link>
-        ) : (
-          <span className={`${NAV_LINK} pointer-events-none justify-self-end text-faint`} aria-disabled="true">
-            {t.nextTask} <span aria-hidden="true">→</span>
-          </span>
-        )}
-      </div>
+        <div className="flex items-center gap-1.5">
+          {tasks && position >= 0 && (
+            <span className="mr-2 text-sm tabular-nums text-muted" aria-live="polite">
+              <strong className="font-semibold text-ink">{position + 1}</strong> / {tasks.length}
+            </span>
+          )}
+          {step("left", prevHref, prev?.title)}
+          {step("right", nextHref, next?.title)}
+        </div>
+      </nav>
 
       {task.error && (
         <div className="mt-6 border-y border-rose/30 px-1 py-4">
@@ -122,6 +180,41 @@ export default function TaskDetailPage({
           tasksPath={listHref}
         />
       )}
+    </div>
+  );
+}
+
+function TaskId({ id }: { id: string }) {
+  const { locale } = useLocale();
+  const zh = locale === "zh";
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  useEffect(() => {
+    if (status === "idle") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 2000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(id);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+
+  const label = zh ? "复制任务 ID" : "Copy task ID";
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+      <code className="min-w-0 max-w-[calc(100%-2rem)] select-all break-all">{id}</code>
+      <button type="button" className="inline-flex size-6 items-center justify-center rounded hover:bg-raised hover:text-ink"
+        aria-label={label} title={label} onClick={copy}>
+        {status === "copied" ? <CheckOutlined className="text-accent-ink" /> : <CopyOutlined />}
+      </button>
+      <span role="status">
+        {status === "copied" && (zh ? "已复制" : "Copied")}
+        {status === "manual" && (zh ? "请手动复制任务 ID" : "Select the task ID to copy manually")}
+      </span>
     </div>
   );
 }
@@ -150,40 +243,36 @@ function TaskBody({
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-1 font-data text-[11px] text-faint sm:mt-6 sm:flex-nowrap sm:text-[13px]">
-        <p className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <span className="hidden sm:inline">{releaseTitle(edition)} · Task · </span>
-          <span className="break-all text-muted">{task.id}</span>
+      <header className="mt-5 sm:mt-6">
+        <h1 className="text-2xl leading-snug font-bold tracking-[-0.025em] text-balance [overflow-wrap:anywhere] sm:text-[2rem] sm:leading-tight">
+          {task.title}
+        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
+          {task.category && (
+            <span className="rounded-md border border-accent/20 bg-accent-soft/60 px-2 py-1 text-accent-ink">
+              {taskCategoryLabel(task.category, t)}
+            </span>
+          )}
+          <span className="rounded-md border border-line bg-raised/60 px-2 py-1 text-muted">
+            {verificationBadgeLabel(v2VerificationMode(task))}
+          </span>
+          <TaskAuthors authors={task.authors} className="ml-auto text-xs font-medium text-muted" />
+        </div>
+        <TaskId key={task.id} id={task.id} />
+        <p className="mt-1 text-xs leading-relaxed text-muted">
+          <span className="whitespace-nowrap">{releaseTitle(edition)}</span>
+          {task.language && <span className="uppercase"> · {task.language}</span>}
+          {task.keywords.length > 0 && <> · {task.keywords.join(", ")}</>}
         </p>
-        <TaskAuthors authors={task.authors} className="ml-auto shrink-0 text-right" />
-      </div>
-      <h1 className="mt-1.5 text-[1.35rem] font-bold tracking-[-0.025em] leading-snug sm:mt-2 sm:text-[2rem]">
-        {task.title}
-      </h1>
-
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 font-data text-[11px] sm:mt-4 sm:text-[12px]">
-        {task.category && (
-          <span className="bg-raised px-1.5 py-0.5 text-accent">
-            {taskCategoryLabel(task.category, t)}
-          </span>
-        )}
-        {task.language && (
-          <span className="bg-raised px-1.5 py-0.5 text-muted">{task.language}</span>
-        )}
-        {task.keywords.map((keyword) => (
-          <span key={keyword} className="bg-raised px-1.5 py-0.5 text-faint">
-            {keyword}
-          </span>
-        ))}
-      </div>
+      </header>
 
       <TaskSchematic key={`${edition}:${task.id}`} id={task.id} title={task.title} edition={edition} />
 
       <ReferenceResultSection result={task.referenceResult} />
 
-      <section className="mt-8 sm:mt-12">
+      <section>
         <div className="mb-3">
-          <h2 className="text-lg font-bold tracking-tight sm:text-2xl">{t.taskInstruction}</h2>
+          <h2>{t.taskInstruction}</h2>
         </div>
         <div
           className="markdown border-t border-line pt-1"
@@ -260,7 +349,7 @@ function ArtifactsSection({
   const trialsActive = open?.tab === "trials";
 
   return (
-    <section className="mt-8 sm:mt-12">
+    <section>
       <div className="sticky top-[var(--header-height)] z-20 -mx-4 border-b border-line bg-bg/95 backdrop-blur-sm sm:static sm:z-auto sm:mx-0 sm:bg-transparent sm:backdrop-blur-none">
         <div className="cfe-tab-row cfe-file-tabs px-4 sm:flex-wrap sm:px-0">
           {hasTrials && (

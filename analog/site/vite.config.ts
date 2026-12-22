@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { taskReferenceChecks } from "./scripts/task-reference-checks.mjs";
 
 const rawBase =
   (
@@ -12,6 +13,7 @@ const base = rawBase.endsWith("/") ? rawBase : `${rawBase}/`;
 
 export default defineConfig({
   base,
+  define: { __TASK_REFERENCE_CHECKS__: JSON.stringify(taskReferenceChecks()) },
   plugins: [react(), tailwindcss()],
   build: {
     rolldownOptions: {

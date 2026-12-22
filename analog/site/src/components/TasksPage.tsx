@@ -2,21 +2,45 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
 } from "react";
+import ConfigProvider from "antd/es/config-provider";
+import theme from "antd/es/theme";
+import { controlTheme, foundations } from "../design-system/foundations";
+import Button from "antd/es/button";
+import Input from "antd/es/input";
+import Select from "antd/es/select";
+import SearchOutlined from "@ant-design/icons/es/icons/SearchOutlined";
+import ReloadOutlined from "@ant-design/icons/es/icons/ReloadOutlined";
+import DownOutlined from "@ant-design/icons/es/icons/DownOutlined";
 import { LATEST_EDITION, tasksIndexDataUrl } from "../lib/editions";
 import { editionTimeline, releaseTitle } from "../lib/releaseLabels";
-import { useLocale, type Messages } from "../lib/i18n";
-import { Link } from "../lib/router";
-import { taskCategoryLabel, V2_CATEGORY_ORDER } from "../lib/taskCategories";
+import { messages, useLocale, type Messages } from "../lib/i18n";
+import { Link, navigate } from "../lib/router";
+import {
+  taskCategoryLabel,
+  V2_CATEGORY_ORDER,
+  verificationBadgeLabel,
+  v2VerificationMode,
+  type V2VerificationMode,
+} from "../lib/taskCategories";
 import { useJson } from "../lib/useData";
 import type { TaskIndex, TaskIndexEntry } from "../lib/types";
 import { FilterChips } from "../design-system/FilterChips";
 import { TaskCardAuthors } from "./TaskAuthors";
+import LinkArrow from "./LinkArrow";
+import TaskChevron from "./TaskChevron";
+import { catalogSnapshot, isPlainClick, type CatalogOrder, type CatalogSnapshot } from "../lib/taskNavigation";
 
-export type V2VerificationMode = "pvt" | "pvt-mc" | "nominal";
+export { v2VerificationMode };
+
+declare const __TASK_REFERENCE_CHECKS__: Record<string, number>;
+
 type V2BadgeKind = "category" | "verification" | "process" | "simulator";
 
 export function displayV2Title(title: string): string {
@@ -25,34 +49,12 @@ export function displayV2Title(title: string): string {
   return stripped.charAt(0).toUpperCase() + stripped.slice(1);
 }
 
-export function v2VerificationMode(
-  task: Pick<TaskIndexEntry, "id" | "keywords">,
-): V2VerificationMode {
-  const kws = new Set(task.keywords ?? []);
-  if (kws.has("monte-carlo") || /-mc(?:-|$)/.test(task.id)) return "pvt-mc";
-  if (
-    kws.has("pvt") ||
-    kws.has("process-corners") ||
-    kws.has("corners") ||
-    /-(?:pvt|pt)(?:-|$)/.test(task.id)
-  ) {
-    return "pvt";
-  }
-  return "nominal";
-}
-
 const VERIFICATION_ORDER: readonly V2VerificationMode[] = ["pvt", "pvt-mc", "nominal"];
 
 function verificationChipLabel(mode: V2VerificationMode, zh: boolean): string {
   if (mode === "pvt-mc") return zh ? "PVT + 蒙特卡洛" : "PVT + MC";
   if (mode === "pvt") return zh ? "PVT 工艺角" : "PVT Corners";
   return zh ? "标称角 (TT)" : "Nominal (TT)";
-}
-
-function verificationBadgeLabel(mode: V2VerificationMode): string {
-  if (mode === "pvt-mc") return "PVT+MC";
-  if (mode === "pvt") return "PVT";
-  return "TT";
 }
 
 const V2_SHORT_CATEGORY_EN: Record<string, string> = {
@@ -69,21 +71,6 @@ const V2_SHORT_CATEGORY_ZH: Record<string, string> = {
   "power-references": "电源与基准",
   "sampling-switched-capacitor": "采样与开关电容",
   "rf-clock-high-speed": "射频与高速",
-};
-
-const V2_BADGE_STYLE: Record<string, string> = {
-  sky130: "bg-bg text-muted",
-  ngspice: "bg-bg text-muted",
-  // Categories (curated soft tints matching V3 palette)
-  "amplifiers-filters": "bg-[#cffafe] text-[#155e75]",
-  "data-converters": "bg-[#d1fae5] text-[#065f46]",
-  "power-references": "bg-[#fee2e2] text-[#991b1b]",
-  "sampling-switched-capacitor": "bg-[#ecfccb] text-[#3f6212]",
-  "rf-clock-high-speed": "bg-[#ffedd5] text-[#9a3412]",
-  // Verification regime
-  pvt: "bg-[#e0e7ff] text-[#3730a3]",
-  "pvt-mc": "bg-[#ede9fe] text-[#5b21b6]",
-  nominal: "bg-[#f1f5f9] text-[#475569]",
 };
 
 const V2_CATEGORY_COLOR: Record<string, string> = {
@@ -109,6 +96,7 @@ const PASS_RATE_BINS: Array<[number, number, string]> = [
   [71, 100, ">70%"],
 ];
 
+type OpenTask = (event: MouseEvent<HTMLAnchorElement>, entry: TaskIndexEntry) => void;
 type PickFilters = Partial<Record<"category" | "verification", string>>;
 
 const V2BadgeFilterContext = createContext<{
@@ -116,41 +104,21 @@ const V2BadgeFilterContext = createContext<{
   isOnly: (kind: V2BadgeKind, value: string) => boolean;
 } | null>(null);
 
-function V2Badge({
-  kind,
-  value,
-  label,
-  interactive = true,
-}: {
+function V2Badge({ kind, value, label }: {
   kind: V2BadgeKind;
   value: string;
   label: string;
-  interactive?: boolean;
 }) {
   const filter = useContext(V2BadgeFilterContext);
-  const base = `rounded-sm px-1.5 py-0.5 font-semibold ${V2_BADGE_STYLE[value] ?? "bg-raised text-muted"}`;
-  if (!filter || !interactive) return <span className={base}>{label}</span>;
-  const only = filter.isOnly(kind, value);
-  function activate(event: { preventDefault(): void; stopPropagation(): void }) {
-    event.preventDefault();
-    event.stopPropagation();
-    filter!.pick(kind, value);
-  }
   return (
-    <span
-      role="button"
-      tabIndex={0}
-      aria-pressed={only}
-      onClick={activate}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") activate(event);
-      }}
-      className={`${base} cursor-pointer transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-        only ? "ring-2 ring-ink/60 ring-offset-1 ring-offset-bg" : ""
-      }`}
+    <button
+      type="button"
+      className={`catalog-${kind}`}
+      aria-pressed={filter?.isOnly(kind, value)}
+      onClick={() => filter?.pick(kind, value)}
     >
       {label}
-    </span>
+    </button>
   );
 }
 
@@ -183,33 +151,59 @@ function V2CatalogPage({
 }) {
   const { locale, t } = useLocale();
   const zh = locale === "zh";
+  const { token } = theme.useToken();
+  const controls = useMemo(() => {
+    const defaults = controlTheme(foundations(token));
+    return {
+      ...defaults,
+      token: { ...defaults.token, controlItemBgActiveHover: "#d9f4e8" },
+    };
+  }, [token]);
   const index = useJson<TaskIndex>(dataUrl);
   const tasks = index.data?.tasks ?? [];
 
-  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(() => new Set());
-  const [selectedVerifications, setSelectedVerifications] = useState<Set<string>>(() => new Set());
-  const [selectedProcesses, setSelectedProcesses] = useState<Set<string>>(() => new Set());
-  const [selectedSimulators, setSelectedSimulators] = useState<Set<string>>(() => new Set());
-  const [view, setViewState] = useState<"list" | "stats">(() =>
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("view") === "stats"
-      ? "stats"
-      : "list",
-  );
+  const [saved] = useState(() => catalogSnapshot(tasksPath));
+  const [selectedCategories, setSelectedCategories] = useState<Set<string>>(() => new Set(saved?.categories));
+  const [selectedVerifications, setSelectedVerifications] = useState<Set<string>>(() => new Set(saved?.verifications));
+  const [selectedProcesses, setSelectedProcesses] = useState<Set<string>>(() => new Set(saved?.processes));
+  const [selectedSimulators, setSelectedSimulators] = useState<Set<string>>(() => new Set(saved?.simulators));
+  const [query, setQuery] = useState(saved?.query ?? "");
+  const [order, setOrder] = useState<CatalogOrder>(saved?.order ?? "original");
+  const [chartsOpen, setChartsOpen] = useState(saved?.chartsOpen ?? true);
+  const toolbar = useRef<HTMLDivElement>(null);
 
-  function setView(next: "list" | "stats") {
-    setViewState(next);
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (next === "stats") url.searchParams.set("view", "stats");
-    else url.searchParams.delete("view");
-    window.history.replaceState(window.history.state, "", url);
+  const catalog = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
+  useLayoutEffect(() => {
+    if (!saved || !index.data || restored.current || !catalog.current) return;
+    restored.current = true;
+    const root = catalog.current;
+    for (const details of root.querySelectorAll<HTMLDetailsElement>(".catalog-name details")) {
+      details.open = saved.expanded.includes(details.dataset.taskId!);
+    }
+    const source = saved.fromChart ? ".catalog-dots" : ".catalog-name";
+    const links = root.querySelectorAll<HTMLAnchorElement>(`${source} a`);
+    Array.from(links).find((link) => link.pathname.endsWith(`/${saved.origin}`))
+      ?.focus({ preventScroll: true });
+    window.scrollTo({ top: saved.scrollY, behavior: "instant" });
+  }, [index.data, saved]);
+
+  function reset() {
+    setQuery("");
+    setOrder("original");
+    setSelectedCategories(new Set());
+    setSelectedVerifications(new Set());
+    setSelectedProcesses(new Set());
+    setSelectedSimulators(new Set());
   }
 
   function showOnly(filters: PickFilters) {
     setSelectedCategories(new Set(filters.category ? [filters.category] : []));
     setSelectedVerifications(new Set(filters.verification ? [filters.verification] : []));
-    setView("list");
+    requestAnimationFrame(() => {
+      toolbar.current?.focus({ preventScroll: true });
+      toolbar.current?.scrollIntoView({ block: "start" });
+    });
   }
 
   const categoryCounts = useMemo(() => {
@@ -255,75 +249,156 @@ function V2CatalogPage({
     };
   }, [selectedCategories, selectedVerifications, selectedProcesses, selectedSimulators]);
 
+  const needle = query.trim();
   const visibleTasks = useMemo(
     () =>
       tasks.filter((task) => {
         const mode = v2VerificationMode(task);
         return (
+          (!needle || matchesTask(task, needle)) &&
           (selectedCategories.size === 0 || selectedCategories.has(task.category)) &&
           (selectedVerifications.size === 0 || selectedVerifications.has(mode)) &&
           (selectedProcesses.size === 0 || selectedProcesses.has("sky130")) &&
           (selectedSimulators.size === 0 || selectedSimulators.has("ngspice"))
         );
       }),
-    [tasks, selectedCategories, selectedVerifications, selectedProcesses, selectedSimulators],
+    [tasks, needle, selectedCategories, selectedVerifications, selectedProcesses, selectedSimulators],
+  );
+
+  // Keep chart points and the source index in their original order.
+  const orderedTasks = useMemo(() => orderTasks(visibleTasks, order), [visibleTasks, order]);
+
+  const openTask: OpenTask = (event, entry) => {
+    if (!isPlainClick(event) || !catalog.current) return;
+    event.preventDefault();
+    const snapshot: CatalogSnapshot = {
+      tasksPath, query, order, chartsOpen,
+      categories: [...selectedCategories],
+      verifications: [...selectedVerifications],
+      processes: [...selectedProcesses],
+      simulators: [...selectedSimulators],
+      expanded: Array.from(
+        catalog.current.querySelectorAll<HTMLDetailsElement>("details[data-task-id][open]"),
+        (details) => details.dataset.taskId!,
+      ),
+      scrollY: window.scrollY,
+      origin: entry.id,
+      fromChart: !!event.currentTarget.closest(".catalog-dots"),
+    };
+    history.replaceState({ ...history.state, taskCatalog: snapshot }, "");
+    navigate(`${tasksPath}/${entry.id}`, {
+      state: { tasksPath, taskIds: orderedTasks.map((task) => task.id) },
+    });
+  };
+
+  const environment = (
+    <div className="catalog-environment">
+      <ChipGroup
+        label="PDK"
+        values={["sky130"]}
+        counts={processCounts}
+        selected={selectedProcesses}
+        onChange={setSelectedProcesses}
+        format={() => "Sky130"}
+      />
+      <ChipGroup
+        label={zh ? "仿真器" : "Simulator"}
+        values={["ngspice"]}
+        counts={simCounts}
+        selected={selectedSimulators}
+        onChange={setSelectedSimulators}
+        format={() => "ngspice"}
+      />
+    </div>
   );
 
   return (
-    <div className="site-wrap pt-6 pb-20 sm:pt-8 sm:pb-24">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <h1 className="hero-title">{releaseTitle(edition)}</h1>
-        <p className="font-data text-[13px] text-muted">
-          {editionTimeline(edition)[zh ? "zh" : "en"]}
+    <div ref={catalog} className="site-wrap pt-6 pb-20 sm:pt-8 sm:pb-24">
+      <div className="catalog-title">
+        <h1 className="hero-title" title={releaseTitle(edition)}>
+          {zh ? "电路任务库" : "Circuit Tasks"}
+        </h1>
+        <p className="font-data text-xs text-muted">
+          {editionTimeline(edition)[zh ? "zh" : "en"].split(" · ")[0]}
         </p>
-        <div role="tablist" className="cfe-segments ml-auto">
-          {(["list", "stats"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-            >
-              {v === "list" ? (zh ? "列表" : "List") : zh ? "统计" : "Stats"}
-            </button>
-          ))}
-        </div>
+        <button
+          className="catalog-toggle"
+          type="button"
+          aria-expanded={chartsOpen}
+          aria-controls="task-charts"
+          onClick={() => setChartsOpen(!chartsOpen)}
+        >
+          {chartsOpen ? (zh ? "收起图表" : "Hide charts") : (zh ? "展开图表" : "Show charts")}
+          <DownOutlined aria-hidden />
+        </button>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-start gap-x-6 gap-y-2 border-t border-line pt-4">
-        <ChipGroup
-          label={zh ? "分类" : "Category"}
-          values={V2_CATEGORY_ORDER.filter((c) => categoryCounts.has(c) || tasks.length === 0)}
-          counts={categoryCounts}
-          selected={selectedCategories}
-          onChange={setSelectedCategories}
-          format={(v) => taskCategoryLabel(v, t)}
-        />
-        <ChipGroup
-          label={zh ? "验证条件" : "Verification"}
-          values={VERIFICATION_ORDER.filter((m) => verificationCounts.has(m) || tasks.length === 0)}
-          counts={verificationCounts}
-          selected={selectedVerifications}
-          onChange={setSelectedVerifications}
-          format={(v) => verificationChipLabel(v as V2VerificationMode, zh)}
-        />
-        <ChipGroup
-          label="PDK"
-          values={["sky130"]}
-          counts={processCounts}
-          selected={selectedProcesses}
-          onChange={setSelectedProcesses}
-          format={() => "Sky130"}
-        />
-        <ChipGroup
-          label={zh ? "仿真器" : "Simulator"}
-          values={["ngspice"]}
-          counts={simCounts}
-          selected={selectedSimulators}
-          onChange={setSelectedSimulators}
-          format={() => "ngspice"}
-        />
+      <div className="catalog-strip">
+        {index.data && <CatalogSummary tasks={visibleTasks} total={tasks.length} zh={zh} />}
+        {environment}
+      </div>
+      <div id="task-charts" hidden={!chartsOpen}>
+        {chartsOpen && index.data && (
+          <V2StatsView
+            tasks={visibleTasks}
+            detailBase={tasksPath}
+            zh={zh}
+            t={t}
+            onPick={showOnly}
+            onOpenTask={openTask}
+          />
+        )}
+      </div>
+
+      <div
+        ref={toolbar}
+        tabIndex={-1}
+        className="catalog-filters"
+        role="search"
+        aria-label={zh ? "筛选任务" : "Filter tasks"}
+      >
+        <ConfigProvider theme={controls} select={{ suffix: <TaskChevron /> }}>
+          <Input
+            aria-label={zh ? "搜索任务" : "Search tasks"}
+            placeholder={zh ? "搜索 ADC、运放、VCO…" : "Search ADC, op-amp, VCO…"}
+            prefix={<SearchOutlined />}
+            allowClear
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <CatalogSelect
+            label={zh ? "电路类别" : "Circuit category"}
+            placeholder={zh ? "全部类别" : "All categories"}
+            values={V2_CATEGORY_ORDER.filter((c) => categoryCounts.has(c) || tasks.length === 0)}
+            counts={categoryCounts}
+            selected={selectedCategories}
+            onChange={setSelectedCategories}
+            format={(v) => taskCategoryLabel(v, t)}
+          />
+          <CatalogSelect
+            label={zh ? "验证条件" : "Verification"}
+            placeholder={zh ? "全部验证条件" : "All conditions"}
+            values={VERIFICATION_ORDER.filter((m) => verificationCounts.has(m) || tasks.length === 0)}
+            counts={verificationCounts}
+            selected={selectedVerifications}
+            onChange={setSelectedVerifications}
+            format={(v) => verificationChipLabel(v as V2VerificationMode, zh)}
+          />
+          <Select<CatalogOrder>
+            aria-label={zh ? "任务排序" : "Sort tasks"}
+            value={order}
+            onChange={setOrder}
+            options={[
+              { value: "original", label: zh ? "原站顺序" : "Original order" },
+              { value: "asc", label: zh ? "通过率从低到高" : "Lowest pass rate" },
+              { value: "desc", label: zh ? "通过率从高到低" : "Highest pass rate" },
+            ]}
+          />
+          <Button icon={<ReloadOutlined />} onClick={reset}>{zh ? "重置" : "Reset"}</Button>
+        </ConfigProvider>
+        <span className="catalog-count" aria-live="polite">
+          {visibleTasks.length} / {tasks.length} {zh ? "道任务" : "tasks"}
+        </span>
       </div>
 
       {index.error && (
@@ -334,24 +409,82 @@ function V2CatalogPage({
       )}
 
       <V2BadgeFilterContext.Provider value={badgeFilter}>
-        {index.data &&
-          (view === "stats" ? (
-            <V2StatsView
-              tasks={visibleTasks}
-              detailBase={tasksPath}
-              zh={zh}
-              t={t}
-              onPick={showOnly}
-            />
-          ) : visibleTasks.length === 0 ? (
-            <p className="mt-10 border-y border-line py-8 text-center text-sm text-muted">
-              {t.tasksNoCategoryResults}
-            </p>
-          ) : (
-            <V2CatalogList tasks={visibleTasks} detailBase={tasksPath} zh={zh} t={t} />
-          ))}
+        {index.data && (orderedTasks.length === 0 ? (
+          <p className="border-y border-line py-8 text-center text-sm text-muted">
+            {zh ? "没有匹配的任务，请更换关键词或重置筛选。" : "No matching tasks. Try another keyword or reset the filters."}
+          </p>
+        ) : (
+          <V2CatalogList
+            edition={edition}
+            tasks={orderedTasks}
+            detailBase={tasksPath}
+            zh={zh}
+            t={t}
+            onOpenTask={openTask}
+          />
+        ))}
       </V2BadgeFilterContext.Provider>
     </div>
+  );
+}
+
+function normalizeSearch(value: string) {
+  return value.toLowerCase()
+    .replace(/[\s_-]+/g, " ")
+    .replace(/\b(?:op ?amp|operational amplifier)\b|运放/g, "opamp")
+    .trim();
+}
+
+export function matchesTask(task: TaskIndexEntry, query: string) {
+  const needle = normalizeSearch(query);
+  const fields = [
+    task.id, task.title, task.description, task.category, ...(task.keywords ?? []), ...(task.authors ?? []),
+    taskCategoryLabel(task.category, messages.en), taskCategoryLabel(task.category, messages.zh),
+    verificationBadgeLabel(v2VerificationMode(task)),
+  ];
+  return fields.some((value) => normalizeSearch(value).includes(needle));
+}
+
+export function orderTasks(tasks: TaskIndexEntry[], order: CatalogOrder) {
+  if (order === "original") return tasks;
+  return [...tasks].sort(({ trials: a }, { trials: b }) => {
+    if (!a.total || !b.total) return Number(!a.total) - Number(!b.total);
+    const diff = a.passed / a.total - b.passed / b.total;
+    return order === "asc" ? diff : -diff;
+  });
+}
+
+interface CatalogFilterProps {
+  label: string;
+  values: readonly string[];
+  counts: Map<string, number>;
+  selected: Set<string>;
+  onChange: (next: Set<string>) => void;
+  format: (value: string) => string;
+}
+
+function CatalogSelect({
+  label, placeholder, values, counts, selected, onChange, format,
+}: CatalogFilterProps & { placeholder: string }) {
+  return (
+    <Select<string[]>
+      mode="multiple"
+      showSearch={false}
+      allowClear
+      aria-label={label}
+      placeholder={placeholder}
+      value={[...selected]}
+      onChange={(next) => onChange(new Set(next))}
+      popupMatchSelectWidth={270}
+      maxTagCount={0}
+      maxTagPlaceholder={(items) => items.length === 1 ? items[0].label : `${label} (${items.length})`}
+      options={values.map((value) => ({ value, label: format(value) }))}
+      optionRender={({ label, value }) => (
+        <span className="flex justify-between gap-2 pr-1 text-[13px]">
+          {label}<span className="tabular-nums text-muted">{counts.get(String(value))}</span>
+        </span>
+      )}
+    />
   );
 }
 
@@ -362,14 +495,7 @@ function ChipGroup({
   selected,
   onChange,
   format,
-}: {
-  label: string;
-  values: readonly string[];
-  counts: Map<string, number>;
-  selected: Set<string>;
-  onChange: (next: Set<string>) => void;
-  format: (value: string) => string;
-}) {
+}: CatalogFilterProps) {
   function toggle(value: string) {
     const next = new Set(selected);
     if (next.has(value)) next.delete(value);
@@ -377,8 +503,8 @@ function ChipGroup({
     onChange(next);
   }
   return (
-    <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:first:basis-full">
-      <span className="shrink-0 text-xs font-semibold text-muted sm:leading-8">{label}</span>
+    <div className="catalog-filter">
+      <span className="text-xs font-semibold text-muted">{label}</span>
       <FilterChips
         variant="filter"
         label={label}
@@ -390,80 +516,102 @@ function ChipGroup({
   );
 }
 
+function catalogMetrics(tasks: TaskIndexEntry[]) {
+  const withMc = tasks.filter((task) => v2VerificationMode(task) === "pvt-mc").length;
+  const withPvt = tasks.filter((task) => v2VerificationMode(task) !== "nominal").length;
+  const totalPassed = tasks.reduce((sum, task) => sum + task.trials.passed, 0);
+  const totalTrials = tasks.reduce((sum, task) => sum + task.trials.total, 0);
+  return { withMc, withPvt, totalPassed, totalTrials };
+}
+
+function CatalogSummary({ tasks, total, zh }: { tasks: TaskIndexEntry[]; total: number; zh: boolean }) {
+  const { withMc, withPvt, totalPassed, totalTrials } = catalogMetrics(tasks);
+  const rate = totalTrials ? `${((totalPassed / totalTrials) * 100).toFixed(1)}%` : "—";
+  return (
+    <div className="catalog-summary" role="status">
+      <span>{tasks.length}{tasks.length < total && ` / ${total}`} {zh ? "道电路题" : "tasks"}</span>
+      <span>{withPvt} {zh ? "道多工况" : "multi-corner"}</span>
+      <span>{withMc} {zh ? "道含蒙特卡洛验证" : "with Monte Carlo"}</span>
+      <span>{zh ? "平均通过率" : "Mean pass rate"} {rate}</span>
+    </div>
+  );
+}
+
 function V2CatalogList({
+  edition,
   tasks,
   detailBase,
+  onOpenTask,
   zh,
   t,
 }: {
+  edition: string;
   tasks: TaskIndexEntry[];
   detailBase: string;
+  onOpenTask: OpenTask;
   zh: boolean;
   t: Messages;
 }) {
+  const checksLabel = zh ? "参考检查组" : "Ref. checks";
+  const categoryLabels = zh ? V2_SHORT_CATEGORY_ZH : V2_SHORT_CATEGORY_EN;
   return (
-    <div className="mt-5 border-t border-line">
+    <div className="catalog-list">
       <div className="catalog-row catalog-heading" aria-hidden="true">
         <span>{zh ? "任务名称" : "Task"}</span>
-        <span>{zh ? "电路分类" : "Category"}</span>
+        <span>{zh ? "电路类别" : "Circuit category"}</span>
         <span>{zh ? "验证条件" : "Verification"}</span>
-        <span>{zh ? "PDK / 仿真器" : "PDK / Simulator"}</span>
-        <span>{zh ? "通过次数" : "Trials passed"}</span>
+        <span title={zh ? "参考电路的检查组数" : "Reference circuit checks"}>{checksLabel}</span>
+        <span>{zh ? "通过次数" : "Passes"}</span>
+        <span>{zh ? "全模型通过率" : "Pass rate"}</span>
       </div>
       <ul>
         {tasks.map((task) => {
           const verMode = v2VerificationMode(task);
+          const checks = __TASK_REFERENCE_CHECKS__[`${edition}/${task.id}`] ?? "—";
+          const { passed, total } = task.trials;
+          const pct = total > 0 ? (passed / total) * 100 : null;
+          const trialsLabel = zh
+            ? `${task.models} 个评测模型共通过 ${passed} / ${total} 次运行`
+            : `${passed} of ${total} trials passed across ${task.models} models`;
           return (
-            <li key={task.id} className="border-b border-line-soft">
-              <Link
-                href={`${detailBase}/${task.id}`}
-                className="catalog-row group transition-colors hover:bg-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-              >
-                <span className="mb-1 flex min-w-0 basis-full flex-col gap-1 lg:mb-0">
-                  <span className="text-sm font-semibold text-[#285d94] underline decoration-current/25 underline-offset-4 group-hover:decoration-current">
-                    {displayV2Title(task.title)}
-                  </span>
-                  <span className="line-clamp-3 leading-relaxed text-muted">{task.description}</span>
-                  <span className="flex min-w-0 items-center gap-3 text-[11px] text-faint">
-                    <span className="min-w-0 truncate">{task.id}</span>
+            <li key={task.id} className="catalog-row catalog-item">
+              <div className="catalog-name">
+                <Link
+                  href={`${detailBase}/${task.id}`}
+                  title={trialsLabel}
+                  onClick={(event) => onOpenTask(event, task)}
+                >
+                  {displayV2Title(task.title)}
+                </Link>
+                <details data-task-id={task.id}>
+                  <summary>
                     <TaskCardAuthors authors={task.authors} />
+                    <span>{zh ? "任务说明" : "Description"}</span>
+                  </summary>
+                  <p>{task.description}</p>
+                  <p className="break-all text-xs">{task.id}</p>
+                </details>
+              </div>
+              <V2Badge
+                kind="category"
+                value={task.category}
+                label={categoryLabels[task.category] ?? taskCategoryLabel(task.category, t)}
+              />
+              <V2Badge kind="verification" value={verMode} label={verificationBadgeLabel(verMode)} />
+              <span className="catalog-checks">
+                <span className="min-[801px]:sr-only">{checksLabel} </span>{checks}
+              </span>
+              <div className="catalog-result">
+                <span className="sr-only">{trialsLabel}</span>
+                <span aria-hidden="true">{total > 0 ? `${passed} / ${total}` : "—"}</span>
+                <span className="catalog-rate">
+                  <span className="catalog-track" aria-hidden="true">
+                    <span style={{ width: `${pct ?? 0}%` }} />
                   </span>
+                  {pct !== null ? `${pct.toFixed(1)}%` : "—"}
                 </span>
-                <span>
-                  {task.category && (
-                    <V2Badge
-                      kind="category"
-                      value={task.category}
-                      label={taskCategoryLabel(task.category, t)}
-                    />
-                  )}
-                </span>
-                <span>
-                  <V2Badge
-                    kind="verification"
-                    value={verMode}
-                    label={verificationBadgeLabel(verMode)}
-                  />
-                </span>
-                <span className="flex flex-wrap gap-1 text-[11px]">
-                  <V2Badge kind="process" value="sky130" label="Sky130" interactive={false} />
-                  <V2Badge kind="simulator" value="ngspice" label="ngspice" interactive={false} />
-                </span>
-                {task.trials.total > 0 && (
-                  <span
-                    title={
-                      zh
-                        ? `${task.models} 个评测模型共通过 ${task.trials.passed} / ${task.trials.total} 次运行`
-                        : `${task.trials.passed} of ${task.trials.total} trials passed across ${task.models} models`
-                    }
-                    className="tabular-nums text-ink"
-                  >
-                    {zh
-                      ? `通过 ${task.trials.passed}/${task.trials.total}`
-                      : `${task.trials.passed}/${task.trials.total} pass`}
-                  </span>
-                )}
-              </Link>
+              </div>
+              <LinkArrow horizontal />
             </li>
           );
         })}
@@ -478,29 +626,29 @@ function median(values: number[]): number | null {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
-  const [shown, setShown] = useState(0);
+function DonutCount({ total, highlighted }: { total: number; highlighted?: number }) {
+  // Animate the first reveal only. Pointer and keyboard interaction end it immediately.
+  const [intro, setIntro] = useState<number | null>(0);
+  const entering = intro !== null && highlighted === undefined;
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setShown(value);
+    if (!entering || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIntro(null);
       return;
     }
-    let raf = 0;
-    const t0 = performance.now();
-    const step = (now: number) => {
-      const p = Math.min(1, (now - t0) / 900);
-      setShown(Math.round(value * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
+    const start = performance.now();
+    let raf = requestAnimationFrame(step);
+    function step(now: number) {
+      const progress = Math.max(0, (now - start) / 600);
+      if (progress >= 1) {
+        setIntro(null);
+        return;
+      }
+      setIntro(Math.round(total * (1 - (1 - progress) ** 3)));
+      raf = requestAnimationFrame(step);
+    }
     return () => cancelAnimationFrame(raf);
-  }, [value]);
-  return (
-    <>
-      {shown}
-      {suffix}
-    </>
-  );
+  }, [entering, total]);
+  return highlighted ?? intro ?? total;
 }
 
 function V2CategoryDonut({
@@ -534,11 +682,12 @@ function V2CategoryDonut({
   const active = data.find((d) => d.c === hover);
 
   return (
-    <div className="flex flex-col items-center gap-3 sm:flex-row lg:min-h-[260px]">
-      <div className="relative size-52 shrink-0 lg:size-44 xl:size-52">
+    <div className="catalog-donut">
+      <div className="catalog-ring relative shrink-0">
         <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90 overflow-visible">
           <defs>
-            <mask id="v2-donut-mask">
+            {/* The default mask bounds exclude part of the expanded hover stroke. */}
+            <mask id="v2-donut-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
               <circle
                 cx="120"
                 cy="120"
@@ -565,8 +714,8 @@ function V2CategoryDonut({
                 strokeWidth={hover === s.c ? STROKE + 10 : STROKE}
                 strokeDasharray={`${Math.max(0.1, s.len - GAP)} ${C}`}
                 strokeDashoffset={-s.start}
-                className="cursor-pointer transition-all duration-200"
-                style={{ opacity: hover && hover !== s.c ? 0.3 : 1 }}
+                className="cursor-pointer transition-[stroke-width,opacity] duration-150"
+                style={{ opacity: hover && hover !== s.c ? 0.55 : 1 }}
                 onMouseEnter={() => setHover(s.c)}
                 onMouseLeave={() => setHover(null)}
                 onClick={() => onPick({ category: s.c })}
@@ -576,18 +725,16 @@ function V2CategoryDonut({
             ))}
           </g>
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[40px] font-semibold leading-none tracking-tight tabular-nums text-ink">
-            {active ? active.k : <CountUp value={n} />}
-          </span>
-          <span className="mt-1.5 max-w-[8rem] text-[12px] leading-tight text-muted">
-            {active ? taskCategoryLabel(active.c, t) : zh ? "道题目" : "tasks"}
-          </span>
-          {active && (
-            <span className="mt-1 font-data text-[11px] text-faint">
-              {Math.round((active.k / n) * 100)}%
-            </span>
-          )}
+        <div className="catalog-ring-label">
+          <strong><DonutCount total={n} highlighted={active?.k} /></strong>
+          {active ? (
+            <>
+              <span className="catalog-ring-category">
+                {(zh ? V2_SHORT_CATEGORY_ZH : V2_SHORT_CATEGORY_EN)[active.c]}
+              </span>
+              <span>{Math.round((active.k / n) * 100)}%</span>
+            </>
+          ) : <span>{zh ? "道题目" : "tasks"}</span>}
         </div>
       </div>
       <ul className="flex w-full min-w-0 flex-1 flex-col">
@@ -595,18 +742,22 @@ function V2CategoryDonut({
           <li key={d.c} className="border-b border-line-soft">
             <button
               type="button"
+              aria-label={`${taskCategoryLabel(d.c, t)} · ${d.k}`}
+              onFocus={() => setHover(d.c)}
+              onBlur={() => setHover(null)}
               onMouseEnter={() => setHover(d.c)}
               onMouseLeave={() => setHover(null)}
               onClick={() => onPick({ category: d.c })}
-              className={`cfe-list-action flex w-full items-center gap-2 px-2 py-2 text-left xl:gap-3 ${
-                hover === d.c ? "bg-raised" : ""
-              }`}
+              className="cfe-list-action flex w-full items-center gap-2 px-2 py-2 text-left xl:gap-3"
+              data-highlight={hover === d.c}
             >
               <span
                 className="size-2.5 shrink-0 rounded-full"
                 style={{ background: V2_CATEGORY_COLOR[d.c] }}
               />
-              <span className="flex-1 text-[13px] font-medium text-[#285d94] underline decoration-dotted underline-offset-4">{taskCategoryLabel(d.c, t)}</span>
+              <span className="flex-1 text-[13px] font-medium text-[#285d94] underline decoration-dotted underline-offset-4">
+                {(zh ? V2_SHORT_CATEGORY_ZH : V2_SHORT_CATEGORY_EN)[d.c] ?? taskCategoryLabel(d.c, t)}
+              </span>
               <span className="font-data font-semibold tabular-nums text-ink">{d.k}</span>
               <span className="w-10 text-right font-data text-[13px] tabular-nums text-muted">
                 {Math.round((d.k / n) * 100)}%
@@ -630,12 +781,22 @@ function V2VerificationFlow({
 }) {
   const [hover, setHover] = useState<string | null>(null);
   const n = tasks.length;
-  const W = 572;
-  const H = 260;
-  const NODE = 12;
-  const GAP = 12;
-  const LX = 156;
-  const RX = W - 122 - NODE;
+  // Lay out the flow in CSS pixels so the labels stay readable on narrow screens.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState(572);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width) setWidth(Math.round(entry.contentRect.width));
+    });
+    observer.observe(svgRef.current!);
+    return () => observer.disconnect();
+  }, []);
+  const compact = width < 470;
+  const H = 202;
+  const NODE = compact ? 8 : 12;
+  const GAP = 10;
+  const LX = compact ? 128 : 156;
+  const RX = width - (compact ? 78 : 122) - NODE;
 
   const cats = V2_CATEGORY_ORDER.map((c) => ({
     key: c,
@@ -646,7 +807,7 @@ function V2VerificationFlow({
     k: tasks.filter((task) => v2VerificationMode(task) === m).length,
   })).filter((d) => d.k > 0);
 
-  const scale = (H - GAP * (Math.max(cats.length, vers.length) - 1)) / n;
+  const scale = n ? (H - GAP * (Math.max(cats.length, vers.length) - 1)) / n : 0;
   const place = <K extends string>(nodes: Array<{ key: K; k: number }>) => {
     const total = nodes.reduce((a, d) => a + d.k * scale, 0) + GAP * (nodes.length - 1);
     let y = (H - total) / 2;
@@ -681,8 +842,9 @@ function V2VerificationFlow({
     }
   }
 
-  const x0 = LX + NODE;
-  const x1 = RX;
+  // Extend each ribbon to the node center so its ends sit under the rounded caps.
+  const x0 = LX + NODE / 2;
+  const x1 = RX + NODE / 2;
   const xm = (x0 + x1) / 2;
   const lit = (l: { c: string; m: string }) =>
     !hover || hover === `${l.c}|${l.m}` || hover === `c:${l.c}` || hover === `m:${l.m}`;
@@ -690,7 +852,7 @@ function V2VerificationFlow({
     (zh ? V2_SHORT_CATEGORY_ZH[key] : V2_SHORT_CATEGORY_EN[key]) ?? key;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto max-h-[260px] w-full overflow-visible">
+    <svg ref={svgRef} className="catalog-flow" height={H} fontSize={compact ? 10.5 : 12.5}>
       <defs>
         {links.map((l) => (
           <linearGradient
@@ -707,37 +869,47 @@ function V2VerificationFlow({
           </linearGradient>
         ))}
       </defs>
-      {links.map((l, i) => {
-        const a = l.y0;
-        const b = l.y1;
-        const h = l.h;
-        return (
-          <g key={`${l.c}|${l.m}`} className="stats-rise" style={{ animationDelay: `${120 + i * 55}ms` }}>
-            <path
-              d={`M${x0},${a} C${xm},${a} ${xm},${b} ${x1},${b} L${x1},${b + h} C${xm},${b + h} ${xm},${a + h} ${x0},${a + h} Z`}
-              fill={`url(#v2-flow-${l.c}-${l.m})`}
-              className="cursor-pointer transition-opacity duration-200"
-              style={{ opacity: lit(l) ? (hover ? 0.95 : 0.72) : 0.1 }}
-              onMouseEnter={() => setHover(`${l.c}|${l.m}`)}
-              onMouseLeave={() => setHover(null)}
-              onClick={() => onPick({ category: l.c, verification: l.m })}
-            >
-              <title>{`${shortCat(l.c)} → ${verificationChipLabel(l.m, zh)}: ${l.k}`}</title>
-            </path>
-            {(h >= 26 || hover === `${l.c}|${l.m}`) && h >= 12 && (
-              <text
-                x={xm}
-                y={(a + b) / 2 + h / 2 + 4}
-                textAnchor="middle"
-                className="pointer-events-none fill-white font-data text-[12px] font-semibold"
-                style={{ opacity: lit(l) ? 1 : 0.15 }}
+      <g className="catalog-ribbons">
+        {links.map((l, index) => {
+          const a = l.y0;
+          const b = l.y1;
+          const h = l.h;
+          return (
+            <g key={`${l.c}|${l.m}`} style={{ animationDelay: `${index * 28}ms` }}>
+              <path
+                d={`M${x0},${a} C${xm},${a} ${xm},${b} ${x1},${b} L${x1},${b + h} C${xm},${b + h} ${xm},${a + h} ${x0},${a + h} Z`}
+                fill={`url(#v2-flow-${l.c}-${l.m})`}
+                className="cursor-pointer transition-opacity duration-150"
+                style={{ opacity: lit(l) ? (hover ? 0.95 : 0.72) : 0.38 }}
+                onMouseEnter={() => setHover(`${l.c}|${l.m}`)}
+                onMouseLeave={() => setHover(null)}
+                onClick={() => onPick({ category: l.c, verification: l.m })}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onPick({ category: l.c, verification: l.m });
+                  }
+                }}
               >
-                {l.k}
-              </text>
-            )}
-          </g>
-        );
-      })}
+                <title>{`${shortCat(l.c)} → ${verificationChipLabel(l.m, zh)}: ${l.k}`}</title>
+              </path>
+              {(h >= 26 || hover === `${l.c}|${l.m}`) && h >= 12 && (
+                <text
+                  x={xm}
+                  y={(a + b) / 2 + h / 2 + 4}
+                  textAnchor="middle"
+                  className="pointer-events-none font-data font-semibold transition-[fill] duration-150"
+                  fill={lit(l) ? "white" : "var(--color-muted)"}
+                >
+                  {l.k}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </g>
       {left.map((d) => (
         <g
           key={d.key}
@@ -746,13 +918,13 @@ function V2VerificationFlow({
           onMouseLeave={() => setHover(null)}
           onClick={() => onPick({ category: d.key })}
         >
-          <rect x={LX} y={d.y} width={NODE} height={d.h} rx="3" fill={V2_CATEGORY_COLOR[d.key]} />
+          <rect x={LX} y={d.y} width={NODE} height={d.h} rx={NODE / 2} fill={V2_CATEGORY_COLOR[d.key]} />
           <text
             x={LX - 8}
             y={d.y + d.h / 2}
             dominantBaseline="middle"
             textAnchor="end"
-            className="fill-muted text-[12.5px] font-medium"
+            className="fill-muted font-medium"
           >
             {shortCat(d.key)} <tspan className="font-data">{d.k}</tspan>
           </text>
@@ -765,15 +937,23 @@ function V2VerificationFlow({
           onMouseEnter={() => setHover(`m:${d.key}`)}
           onMouseLeave={() => setHover(null)}
           onClick={() => onPick({ verification: d.key })}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onPick({ verification: d.key });
+            }
+          }}
         >
-          <rect x={RX} y={d.y} width={NODE} height={d.h} rx="3" fill={V2_VERIFICATION_COLOR[d.key]} />
+          <rect x={RX} y={d.y} width={NODE} height={d.h} rx={NODE / 2} fill={V2_VERIFICATION_COLOR[d.key]} />
           <text
             x={RX + NODE + 8}
             y={d.y + d.h / 2}
             dominantBaseline="middle"
-            className="fill-muted text-[12.5px] font-medium"
+            className="fill-muted font-medium"
           >
-            {verificationChipLabel(d.key, zh)} <tspan className="font-data">{d.k}</tspan>
+            {compact ? verificationBadgeLabel(d.key) : verificationChipLabel(d.key, zh)} <tspan className="font-data">{d.k}</tspan>
           </text>
         </g>
       ))}
@@ -784,9 +964,11 @@ function V2VerificationFlow({
 function V2PassRateWaffle({
   tasks,
   detailBase,
+  onOpenTask,
 }: {
   tasks: TaskIndexEntry[];
   detailBase: string;
+  onOpenTask: OpenTask;
 }) {
   const rank = (task: TaskIndexEntry) =>
     V2_CATEGORY_ORDER.indexOf(task.category as (typeof V2_CATEGORY_ORDER)[number]);
@@ -805,25 +987,26 @@ function V2PassRateWaffle({
 
   let order = 0;
   return (
-    <div>
-      <div className="grid grid-cols-6 gap-2 sm:gap-4">
+    <div className="catalog-distribution">
+      <div className="grid grid-cols-6 gap-1 sm:gap-4">
         {bins.map((bin) => (
           <div key={bin.label} className="flex flex-col justify-end">
             <span className="mb-2 text-center font-data text-[12px] tabular-nums text-muted">
               {bin.tasks.length}
             </span>
-            <div className="mx-auto flex max-w-[5.5rem] flex-wrap-reverse justify-center gap-1 sm:gap-1.5">
+            <div className="catalog-dots">
               {bin.tasks.map((task) => {
                 const pct = passPct(task);
                 return (
                   <Link
                     key={task.id}
                     href={`${detailBase}/${task.id}`}
+                    onClick={(event) => onOpenTask(event, task)}
                     title={`${displayV2Title(task.title)} · ${task.trials.passed}/${task.trials.total} (${pct}%)`}
                     className="block rounded-full ring-2 ring-transparent transition-shadow hover:ring-ink/30"
                   >
                     <span
-                      className="stats-pop block h-3 w-3 rounded-full sm:h-4 sm:w-4"
+                      className="stats-pop block rounded-full"
                       style={{
                         background: V2_CATEGORY_COLOR[task.category] ?? "#94a3b8",
                         animationDelay: `${order++ * 14}ms`,
@@ -836,7 +1019,7 @@ function V2PassRateWaffle({
           </div>
         ))}
       </div>
-      <div className="mt-3 grid grid-cols-6 gap-2 border-t border-line pt-2 sm:gap-4">
+      <div className="mt-2 grid grid-cols-6 gap-1 border-t border-line pt-1.5 sm:gap-4">
         {bins.map((bin) => (
           <span key={bin.label} className="text-center font-data text-[11px] text-faint">
             {bin.label}
@@ -850,118 +1033,64 @@ function V2PassRateWaffle({
 function V2StatsView({
   tasks,
   detailBase,
+  onOpenTask,
   zh,
   t,
   onPick,
 }: {
   tasks: TaskIndexEntry[];
   detailBase: string;
+  onOpenTask: OpenTask;
   zh: boolean;
   t: Messages;
   onPick: (filters: PickFilters) => void;
 }) {
   const n = tasks.length;
-  if (n === 0) {
-    return <p className="mt-8 text-sm text-muted">{t.tasksNoCategoryResults}</p>;
-  }
-
-  const withMc = tasks.filter((task) => v2VerificationMode(task) === "pvt-mc").length;
-  const withPvt = tasks.filter((task) => v2VerificationMode(task) !== "nominal").length;
+  const { withMc, withPvt, totalTrials } = catalogMetrics(tasks);
   const nCat = V2_CATEGORY_ORDER.filter((c) => tasks.some((task) => task.category === c)).length;
   const maxModels = Math.max(0, ...tasks.map((task) => task.models));
-  const totalPassed = tasks.reduce((sum, task) => sum + task.trials.passed, 0);
-  const totalTrials = tasks.reduce((sum, task) => sum + task.trials.total, 0);
-  const meanPassPct = totalTrials > 0 ? Math.round((totalPassed / totalTrials) * 100) : 0;
   const taskPassPcts = tasks
     .filter((task) => task.trials.total > 0)
     .map((task) => Math.round((task.trials.passed / task.trials.total) * 100));
-  const medPassPct = median(taskPassPcts) ?? 0;
-
-  const figures: Array<[string, number, string, string]> = [
-    [
-      zh ? "题目" : "Tasks",
-      n,
-      "",
-      zh ? `${nCat} 个电路分类 · Sky130` : `${nCat} categories · Sky130`,
-    ],
-    [
-      zh ? "评测模型" : "Models",
-      maxModels,
-      "",
-      zh
-        ? `共 ${totalTrials.toLocaleString("en")} 次评测运行`
-        : `${totalTrials.toLocaleString("en")} evaluated runs`,
-    ],
-    [
-      zh ? "PVT 覆盖" : "PVT coverage",
-      Math.round((withPvt / n) * 100),
-      "%",
-      zh ? `${withPvt} / ${n} 道题目含多角签核` : `${withPvt} of ${n} multi-corner tasks`,
-    ],
-    [
-      zh ? "蒙特卡洛" : "Monte Carlo",
-      withMc,
-      "",
-      zh ? `${Math.round((withMc / n) * 100)}% 含失配签核` : `${Math.round((withMc / n) * 100)}% of tasks`,
-    ],
-    [
-      zh ? "平均通过率" : "Mean pass rate",
-      meanPassPct,
-      "%",
-      zh ? `单题中位数 ${medPassPct}%` : `median ${medPassPct}% per task`,
-    ],
-  ];
-
-  const title = "text-base font-bold tracking-tight text-ink";
-  const note = "mt-1.5 text-[13px] text-muted";
+  const medPassPct = median(taskPassPcts);
+  const share = (count: number) => n ? `${Math.round(100 * count / n)}%` : "—";
 
   return (
-    <div className="mt-5 flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 bg-[#f2f4f5] px-4 py-3 sm:grid-cols-3 lg:grid-cols-5">
-        {figures.map(([label, value, suffix, sub], i) => (
-          <div key={label} className="stats-rise" style={{ animationDelay: `${i * 80}ms` }}>
-            <dt className="mr-1.5 inline font-semibold">{label}</dt>
-            <dd className="inline font-bold tabular-nums">
-              <CountUp value={value} suffix={suffix} />
-            </dd>
-            <dd className="mt-1 text-xs text-muted">{sub}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="grid gap-6 lg:grid-cols-[44%_1fr] lg:gap-x-[4%]">
+    <div className="catalog-charts">
+      <div className="catalog-caption">
+        <p>{zh ? "选择类别或流向，筛选下方任务。" : "Select a category or flow to filter the tasks below."}</p>
+        <p className="catalog-metrics">
+          <span>{nCat} {zh ? "个类别" : nCat === 1 ? "category" : "categories"}</span>
+          <span>{maxModels} {zh ? "个模型" : "models"}</span>
+          <span>{totalTrials.toLocaleString("en")} {zh ? "次运行" : "trials"}</span>
+          <span>PVT {share(withPvt)}</span>
+          <span>MC {share(withMc)}</span>
+          <span>{zh ? "单题中位数" : "Median pass rate"} {medPassPct === null ? "—" : `${medPassPct}%`}</span>
+        </p>
+      </div>
+      <div className="catalog-figures">
         <section>
-          <h2 className={title}>{zh ? "电路分类" : "Circuit categories"}</h2>
-          <p className={note}>
-            {zh ? "悬停查看，点击筛选。" : "Hover to inspect, click to filter."}
-          </p>
-          <div className="mt-4">
-            <V2CategoryDonut tasks={tasks} zh={zh} t={t} onPick={onPick} />
-          </div>
+          <h2>{zh ? "电路类别" : "Circuit categories"}</h2>
+          <V2CategoryDonut tasks={tasks} zh={zh} t={t} onPick={onPick} />
         </section>
         <section>
-          <h2 className={title}>{zh ? "分类 → 验证条件" : "Category → verification"}</h2>
-          <p className={note}>
-            {zh
-              ? "条带宽度与题数成正比；点击条带或节点筛选。"
-              : "Ribbon width is the task count; click a ribbon or node to filter."}
-          </p>
-          <div className="mt-4">
+          <h2>{zh ? "电路类别与验证方式" : "Circuit category and verification"}</h2>
+          <div className="relative">
             <V2VerificationFlow tasks={tasks} zh={zh} onPick={onPick} />
+            {!n && <p className="absolute inset-0 grid place-items-center text-sm text-muted">
+              {zh ? "当前筛选无匹配任务" : "No matching tasks"}
+            </p>}
           </div>
         </section>
       </div>
-
-      <section className="border-t border-line pt-5">
-        <h2 className={title}>{zh ? "实测通过率分布" : "Empirical pass-rate distribution"}</h2>
-        <p className={note}>
+      <section className="catalog-pass">
+        <h2>{zh ? "任务通过率分布" : "Task pass-rate distribution"}</h2>
+        <p>
           {zh
-            ? "按全部评测模型的总运行通过率分组，每个点是一道题（颜色为分类），点击打开题目。"
-            : "Tasks grouped by empirical trial pass rate across all evaluated models. Each dot is one task, coloured by category; click to open it."}
+            ? "每个点代表一道题，颜色对应电路类别。按全部评测运行的通过率分组，点击圆点查看任务详情。"
+            : "Each dot represents one task, grouped by trial pass rate and colored by category. Select a dot to view the task."}
         </p>
-        <div className="mt-4">
-          <V2PassRateWaffle tasks={tasks} detailBase={detailBase} />
-        </div>
+        <V2PassRateWaffle tasks={tasks} detailBase={detailBase} onOpenTask={onOpenTask} />
       </section>
     </div>
   );

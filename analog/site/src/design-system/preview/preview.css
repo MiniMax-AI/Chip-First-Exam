@@ -90,7 +90,7 @@ h3 { font-size: 14px; font-weight: 600; }
 .example-nav > a:last-child { margin-left: auto; display: flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; }
 .example-nav + .caption, .axis-example, .model-example { margin-bottom: 24px; }
 .axis-example h3 { margin-bottom: 12px; }
-.axis-example .metric-tabs { width: fit-content; }
+.axis-example { container: chart-controls / inline-size; }
 .model-example { flex-wrap: wrap; }
 .model-example .caption { margin-top: 4px; }
 .filter-demo { container-type: inline-size; }
@@ -105,7 +105,6 @@ h3 { font-size: 14px; font-weight: 600; }
   .filter-demo .cfe-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 540px) {
-  .axis-example .metric-tabs .ant-tabs-tab { font-size: 11px; padding-inline: 3px; }
   .example-nav { font-size: 12px; gap: 8px; }
 }
 .button-settings { gap: 20px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -203,5 +202,6 @@ footer a:hover { color: var(--cfe-accent); }
 @media (max-width: 364px) {
   .actions { gap: 2px; }
   .brand { font-size: 14px; }
+  .switch-demo { padding-inline: 8px; }
   .switch-demo > .ant-tabs .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 10px; }
 }
