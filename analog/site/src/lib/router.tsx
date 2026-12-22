@@ -46,6 +46,7 @@ export function Link({
   href,
   className,
   title,
+  "aria-current": current,
   preserveScroll,
   onClick: onClickProp,
   children,
@@ -53,6 +54,7 @@ export function Link({
   href: string;
   className?: string;
   title?: string;
+  "aria-current"?: "page" | "location";
   preserveScroll?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
   children: ReactNode;
@@ -67,7 +69,7 @@ export function Link({
     navigate(href, preserveScroll ? { preserveScroll: true } : undefined);
   }
   return (
-    <a href={withBase(href)} className={className} title={title} onClick={onClick}>
+    <a href={withBase(href)} className={className} title={title} aria-current={current} onClick={onClick}>
       {children}
     </a>
   );

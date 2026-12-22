@@ -1,55 +1,90 @@
+import FileTextOutlined from "@ant-design/icons/es/icons/FileTextOutlined";
+import GithubOutlined from "@ant-design/icons/es/icons/GithubOutlined";
+import Button from "antd/es/button";
 import { useEffect, useRef, useState } from "react";
 import { LATEST_EDITION } from "../lib/editions";
 import { useLocale } from "../lib/i18n";
+import { Link } from "../lib/router";
 import type { BenchmarkStats } from "../lib/types";
+import LinkArrow from "./LinkArrow";
 
 export default function Hero({
   stats,
+  tasksHref,
   edition = LATEST_EDITION.id,
 }: {
   stats?: BenchmarkStats;
+  tasksHref: string;
   edition?: string;
 }) {
   const { t } = useLocale();
 
   return (
-    <section>
-      <div className="mx-auto max-w-6xl px-5 pt-3 pb-3 sm:px-8 sm:pt-4 sm:pb-4">
-        {/* The release belongs in the title, as it does on every other task list. The title
-            takes the full width; only the subtitle shares its row with the stats. */}
-        <h1 className="hero-title">{`${t.heroTitle} ${edition}`}</h1>
-        <div className="mt-2.5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end sm:gap-6 lg:gap-8">
+    <section className="site-wrap home-hero mb-6 pt-6 sm:mb-8 sm:pt-8">
+      <div className="grid items-center gap-y-4 sm:gap-y-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6">
         <div className="min-w-0">
-          <p className="max-w-none text-[15px] leading-[1.55] text-muted sm:text-[16px] lg:whitespace-nowrap">
-            {/* Below 860 px the full line would wrap beside the stats, so it says AMS. */}
+          <h1 className="font-display text-[clamp(1.125rem,5.95vw,3.125rem)] leading-[1.18] font-medium tracking-[-0.05em] text-ink lg:text-[clamp(2.5rem,4vw,3.125rem)]">
+            {t.heroTitle} {edition}
+          </h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-pretty text-muted sm:text-balance sm:text-[15px]">
             <span className="min-[860px]:hidden">{t.heroSubtitleShort}</span>
             <span className="hidden min-[860px]:inline">{t.heroSubtitle}</span>
           </p>
         </div>
-        {/* Razavi-Bench's stats: label over value with hairlines on phones and wide screens;
-            at half-screen widths the two rows stack beside the title so the chart keeps its screen. */}
-        <dl
-          className={`flex shrink-0 pb-0.5 sm:flex-col sm:gap-0.5 lg:flex-row lg:gap-0 ${stats ? "" : "invisible"}`}
+        <div
+          className={`flex items-center divide-x divide-line lg:col-start-2 lg:row-span-2 lg:row-start-1 ${stats ? "" : "invisible"}`}
           aria-hidden={stats ? undefined : true}
         >
-          {[
-            [t.testedTasks, stats?.tasks],
-            [t.testedModels, stats?.models],
-          ].map(([label, value]) => (
-            <div
-              key={String(label)}
-              className="flex flex-col border-l border-line px-4 py-1 first:border-l-0 first:pl-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4 sm:py-0.5 sm:pr-0 sm:first:border-l sm:first:pl-4 lg:flex-col lg:items-start lg:gap-0 lg:py-1 lg:pr-4"
-            >
-              <dt className="text-[11px] uppercase tracking-[0.08em] text-faint">{label}</dt>
-              <dd className="mt-0.5 text-[16px] font-semibold leading-tight tabular-nums text-ink sm:mt-0 lg:mt-0.5 lg:text-[18px]">
-                {value ?? "\u2013"}
-              </dd>
-            </div>
-          ))}
-        </dl>
+          <a className="hero-stat" href="#leaderboard">
+            <Stat value={stats?.models} label={t.testedModels} />
+          </a>
+          <Link className="hero-stat" href={tasksHref}>
+            <Stat value={stats?.tasks} label={t.testedTasks} />
+          </Link>
+          <div className="hero-stat">
+            <Stat value={stats?.rollouts} label={t.testedRuns} />
+          </div>
+        </div>
+        <div className="flex gap-2 sm:gap-3">
+          <Button
+            type="primary"
+            size="large"
+            href="https://arxiv.org/abs/2609.33356"
+            target="_blank"
+            rel="noreferrer"
+            icon={<FileTextOutlined aria-hidden="true" className="text-base" />}
+            className="max-sm:px-3! max-[365px]:px-2!"
+          >
+            {t.heroReadPaper}
+            <LinkArrow />
+          </Button>
+          <Button
+            color="default"
+            variant="filled"
+            size="large"
+            href="https://github.com/MiniMax-AI/Chip-First-Exam"
+            target="_blank"
+            rel="noreferrer"
+            icon={<GithubOutlined aria-hidden="true" className="text-base" />}
+            className="max-sm:px-3! max-[365px]:px-2!"
+          >
+            GitHub
+            <LinkArrow />
+          </Button>
         </div>
       </div>
     </section>
+  );
+}
+
+function Stat({ value, label }: { value?: number; label: string }) {
+  return (
+    <>
+      <span className="text-base leading-tight font-semibold tracking-tight text-ink tabular-nums min-[375px]:text-lg sm:text-xl lg:text-[32px] lg:tracking-[-0.04em]">
+        {value?.toLocaleString("en-US") ?? "–"}
+      </span>
+      <span className="hero-stat-label text-[12px] font-medium text-muted sm:text-[13px]">{label}</span>
+    </>
   );
 }
 

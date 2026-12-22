@@ -44,7 +44,7 @@ export default function ExperimentSkillPage({ path }: { path: string }) {
   return (
     <div className="mx-auto max-w-7xl px-4 pt-7 pb-20 sm:px-8 sm:pt-12">
       <header className="border-b border-line pb-6">
-        <a href={withBase("/#v2-timecourse-results")} className="text-sm text-accent underline underline-offset-4">← Performance Factors</a>
+        <a href={withBase("/#v2-timecourse-results")} className="cfe-action">← Performance Factors</a>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
           {missing ? "Skill document not found" : source ? (route?.topology ? `${route.topology} · structural blueprint` : skillDocumentTitle(source)) : "Experiment Skills"}
         </h1>
@@ -52,31 +52,31 @@ export default function ExperimentSkillPage({ path }: { path: string }) {
           {missing ? "Choose a Skill below to read its full text."
             : selected?.summary ?? "Read the eight original paper Skills and their references. Skills 1–3 use a held-out 20-task test; Skills 4–8 use the full 50-task suite."}
         </p>
-        <nav className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Skill collections">
-          <a href={withBase("/skills")} className="text-accent underline underline-offset-4">All experiment Skills</a>
-          <a href={withBase("/skills/design-analog-circuits")} className="text-accent underline underline-offset-4">Compare website Design V1–V4 (paper Skills 4–7)</a>
-          {documentKey && source && <a href={`data:text/markdown;charset=utf-8,${encodeURIComponent(source)}`} download={documentKey.replaceAll("/", "-")} className="text-muted underline underline-offset-4">Download Markdown ↓</a>}
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label="Skill collections">
+          <a href={withBase("/skills")} className="cfe-action">All experiment Skills</a>
+          <a href={withBase("/skills/design-analog-circuits")} className="cfe-action">Compare website Design V1–V4 (paper Skills 4–7)</a>
+          {documentKey && source && <a href={`data:text/markdown;charset=utf-8,${encodeURIComponent(source)}`} download={documentKey.replaceAll("/", "-")} className="cfe-action">Download Markdown ↓</a>}
         </nav>
       </header>
 
       <nav className="my-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Experiment Skill packages">
         {EXPERIMENT_SKILLS.map((skill) => (
           <a key={skill.id} href={withBase(`/skills/${skill.id}`)} aria-current={route?.id === skill.id ? "page" : undefined}
-            className={`min-w-0 border px-4 py-4 transition-colors hover:border-accent ${route?.id === skill.id ? "border-accent bg-accent/10" : "border-line bg-surface"}`}>
+            className="cfe-selector min-w-0 p-4">
             <span className="text-base font-semibold">{skill.title}</span>
             <span className="mt-2 block text-sm leading-6 text-muted">{skill.summary}</span>
           </a>
         ))}
       </nav>
 
-      {references.length > 0 && <details key={route?.id} className="mb-6 border border-line bg-surface px-5 py-4">
-        <summary className="cursor-pointer text-base font-semibold">Browse all {references.length} reference documents</summary>
+      {references.length > 0 && <details key={route?.id} className="mb-6 rounded-lg border border-line bg-surface p-3">
+        <summary className="cfe-list-action px-2 py-1.5">Browse all {references.length} reference documents</summary>
         <nav className="mt-4 grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2" aria-label="Circuit knowledge references">
-          {references.map((reference) => <a key={reference.key} href={withBase(experimentSkillDocumentHref(reference.key))} aria-current={reference.key === documentKey ? "page" : undefined} className="text-sm leading-6 text-accent underline underline-offset-4">{reference.title}</a>)}
+          {references.map((reference) => <a key={reference.key} href={withBase(experimentSkillDocumentHref(reference.key))} aria-current={reference.key === documentKey ? "page" : undefined} className="cfe-list-action block px-2 py-1.5">{reference.title}</a>)}
         </nav>
       </details>}
 
-      {(route?.reference || route?.topology) && <a href={withBase(`/skills/${route.id}`)} className="mb-4 inline-block text-sm text-accent underline underline-offset-4">← {selected?.title}</a>}
+      {(route?.reference || route?.topology) && <a href={withBase(`/skills/${route.id}`)} className="cfe-action mb-4">← {selected?.title}</a>}
       {documentKey && source && <article className="min-w-0 border border-line bg-surface px-5 py-6 sm:px-8 sm:py-8">
         {route?.topology
           ? <pre className="overflow-x-auto whitespace-pre font-mono text-sm leading-6" data-skill-document={documentKey}>{source}</pre>

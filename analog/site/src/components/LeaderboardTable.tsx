@@ -1,4 +1,9 @@
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
+import theme from "antd/es/theme";
+import ArrowDownOutlined from "@ant-design/icons/es/icons/ArrowDownOutlined";
+import ArrowUpOutlined from "@ant-design/icons/es/icons/ArrowUpOutlined";
+import SwapOutlined from "@ant-design/icons/es/icons/SwapOutlined";
+import { foundations } from "../design-system/foundations";
 import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
 import {
@@ -13,9 +18,11 @@ import { useLocale, type Messages } from "../lib/i18n";
 import { Link } from "../lib/router";
 import { modelPath } from "../lib/modelRoutes";
 import { defaultVisibleIds } from "../lib/models";
+import LinkArrow from "./LinkArrow";
 import SectionHeading from "./SectionHeading";
 import ModelFilter from "./ModelFilter";
 import VendorFilterBar from "./VendorFilterBar";
+import "./leaderboard.css";
 
 type SortKey = "passAt1" | "avgCostUsd" | "avgOutputTokens" | "avgSteps" | "avgMinutes";
 
@@ -52,6 +59,16 @@ export default function LeaderboardTable({
   onActivate: (id: string) => void;
 }) {
   const { t } = useLocale();
+  const { token } = theme.useToken();
+  const boardStyle = useMemo(() => {
+    const { color, typography } = foundations(token);
+    return {
+      ...Object.fromEntries(Object.entries(color).map(([key, value]) => [`--cfe-${key}`, value])),
+      "--board-title": `${typography.section.size}px`,
+      "--board-control": `${typography.control.size}px`,
+      "--board-note": `${typography.note.size}px`,
+    } as CSSProperties;
+  }, [token]);
   const [sortKey, setSortKey] = useState<SortKey>("passAt1");
   const [descending, setDescending] = useState(true);
 
@@ -99,11 +116,11 @@ export default function LeaderboardTable({
   }
 
   return (
-    <section>
-      <div className="flex items-start justify-between gap-3">
+    <section className="cfe-board font-data" style={boardStyle}>
+      <div className="board-heading">
         <SectionHeading id="leaderboard" title={t.leaderboard} />
         {entries && (
-          <div className="pt-1">
+          <div className="scatter-models">
             <ModelFilter
               entries={entries}
               selected={visibleIds}
@@ -118,12 +135,11 @@ export default function LeaderboardTable({
         onToggle={toggleVendor}
         onShowAll={() => onHiddenVendorsChange(new Set())}
         onClearAll={() => onHiddenVendorsChange(new Set(vendors))}
-        align="left"
-        className="mb-2.5"
+        className="board-vendors"
       />
 
       {/* Mobile: stacked list, no column headers. */}
-      <div className="border-y border-line font-data sm:hidden">
+      <div className="board-surface sm:hidden">
         {!entries ? (
           Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="border-b border-line-soft px-1 py-3 last:border-0">
@@ -149,29 +165,28 @@ export default function LeaderboardTable({
       </div>
 
       {/* Desktop: full table. */}
-      <div className="hidden overflow-x-auto border-y border-line font-data sm:block">
-        <table className="w-full min-w-[720px] border-collapse text-[12px] leading-none">
+      <div className="board-surface hidden overflow-x-auto sm:block">
+        <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-line text-left text-[10px] tracking-[0.08em] text-faint uppercase">
-              <th className="w-0 whitespace-nowrap py-2.5 pr-6 font-medium">{t.colModel}</th>
+            <tr>
+              <th scope="col">
+                <span className="board-rank" aria-hidden="true">#</span>
+                {t.colModel}
+              </th>
               {COLUMNS.map((col) => (
                 <th
                   key={col.key}
-                  className={
-                    col.key === "passAt1"
-                      ? "w-full min-w-[16rem] px-3 py-2.5 font-medium"
-                      : "w-0 whitespace-nowrap px-3 py-2.5 text-right font-medium"
-                  }
+                  scope="col"
+                  aria-sort={sortKey === col.key ? (descending ? "descending" : "ascending") : undefined}
                 >
-                  <button
-                    onClick={() => toggleSort(col.key)}
-                    className={`inline-flex items-center gap-1 uppercase transition-colors hover:text-ink ${
-                      sortKey === col.key ? "text-accent" : ""
-                    }`}
-                  >
+                  <button type="button" onClick={() => toggleSort(col.key)}>
                     {t[col.labelKey]}
-                    {sortKey === col.key && (
-                      <span className="normal-case">{descending ? "↓" : "↑"}</span>
+                    {sortKey !== col.key ? (
+                      <SwapOutlined rotate={90} aria-hidden="true" />
+                    ) : descending ? (
+                      <ArrowDownOutlined aria-hidden="true" />
+                    ) : (
+                      <ArrowUpOutlined aria-hidden="true" />
                     )}
                   </button>
                 </th>
@@ -183,7 +198,7 @@ export default function LeaderboardTable({
               Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
             ) : sorted.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-muted">
+                <td colSpan={6} className="board-empty text-muted">
                   {t.noModelsSelected}
                 </td>
               </tr>
@@ -203,18 +218,18 @@ export default function LeaderboardTable({
             )}
           </tbody>
           <tfoot>
-            <tr className="border-t border-line-soft">
+            <tr>
               <td />
-              <td className="px-3 py-2">
+              <td>
                 <div className="flex items-center gap-2.5">
-                  <div className="flex min-w-0 flex-1 justify-between font-data text-[10px] tracking-wide text-faint">
+                  <div className="flex min-w-0 flex-1 justify-between">
                     <span>0%</span>
                     <span>25%</span>
                     <span>50%</span>
                     <span>75%</span>
                     <span>100%</span>
                   </div>
-                  <span className="invisible min-w-[3.25rem]" aria-hidden="true">
+                  <span className="board-score invisible" aria-hidden="true">
                     00%
                   </span>
                 </div>
@@ -228,15 +243,7 @@ export default function LeaderboardTable({
   );
 }
 
-function ListItem({
-  entry,
-  rank,
-  active,
-  dimmed,
-  onActivate,
-  edition,
-  pinned,
-}: {
+interface RowProps {
   entry: LeaderboardEntry;
   rank: number;
   active: boolean;
@@ -244,9 +251,38 @@ function ListItem({
   onActivate: () => void;
   edition: string;
   pinned: boolean;
-}) {
-  const { t } = useLocale();
+}
+
+function ModelIdentity({
+  entry, rank, edition, pinned,
+}: Pick<RowProps, "entry" | "rank" | "edition" | "pinned">) {
   const logo = vendorLogo(entry.vendor);
+  return (
+    <div className="board-identity">
+      <span className={`board-rank ${rank <= 3 ? "board-top" : ""}`}>{rank}</span>
+      {logo ? (
+        <img src={logo} alt={entry.vendor} width={18} height={18} />
+      ) : (
+        <span className="board-dot" style={{ background: vendorColor(entry.vendor) }} />
+      )}
+      <div className="min-w-0">
+        <Link
+          href={modelPath(entry.id, edition, pinned)}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {entry.model}<LinkArrow horizontal />
+        </Link>
+        <div className="board-meta">
+          {VENDOR_NAMES[entry.vendor] ?? entry.vendor}
+          {entry.effort && <span> [{entry.effort}]</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ListItem({ entry, rank, active, dimmed, onActivate, edition, pinned }: RowProps) {
+  const { t } = useLocale();
   const color = vendorColor(entry.vendor);
 
   return (
@@ -260,43 +296,17 @@ function ListItem({
           onActivate();
         }
       }}
-      className={`cursor-pointer border-b border-line-soft px-1 py-3 last:border-0 ${
-        active ? "bg-accent-soft/35" : ""
-      } ${dimmed ? "opacity-35" : "opacity-100"}`}
+      aria-pressed={active}
+      className={`board-entry ${dimmed ? "opacity-35" : ""}`}
     >
-      {/* Row 0: model + score */}
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className={`w-4 shrink-0 text-right text-[11px] tabular-nums ${
-              rank <= 3 ? "font-semibold text-accent" : "text-faint"
-            }`}
-          >
-            {rank}
-          </span>
-          {logo ? (
-            <img src={logo} alt={entry.vendor} className="size-3.5 shrink-0" />
-          ) : (
-            <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
-          )}
-          <Link
-            href={modelPath(entry.id, edition, pinned)}
-            onClick={(e) => e.stopPropagation()}
-            className="truncate text-[13px] font-medium underline-offset-2 hover:text-accent hover:underline"
-          >
-            {entry.model}
-          </Link>
-          {entry.effort && (
-            <span className="shrink-0 text-[10px] text-faint">[{entry.effort}]</span>
-          )}
-        </div>
-        <span className="shrink-0 text-[13px] font-medium tabular-nums">
+      <div className="flex items-start justify-between gap-2">
+        <ModelIdentity entry={entry} rank={rank} edition={edition} pinned={pinned} />
+        <span className="board-score">
           {formatPassRate(entry.passAt1)}
         </span>
       </div>
 
-      {/* Row 1: value bar */}
-      <div className="mt-2 pl-6">
+      <div className="my-2">
         <PassBar
           value={entry.passAt1}
           rollouts={entry.passAt1ByRollout}
@@ -304,22 +314,21 @@ function ListItem({
         />
       </div>
 
-      {/* Row 2: other metrics */}
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-6 text-[11px] text-muted tabular-nums">
+      <div className="board-metrics">
         <span>
-          <span className="text-faint">{t.colCost} </span>
+          <span>{t.colCost} </span>
           {entry.avgCostUsd == null ? "—" : `$${entry.avgCostUsd.toFixed(2)}`}
         </span>
         <span>
-          <span className="text-faint">{t.colOutTok} </span>
+          <span>{t.colOutTok} </span>
           {formatTokens(entry.avgOutputTokens)}
         </span>
         <span>
-          <span className="text-faint">{t.colSteps} </span>
+          <span>{t.colSteps} </span>
           {entry.avgSteps}
         </span>
         <span>
-          <span className="text-faint">{t.colTime} </span>
+          <span>{t.colTime} </span>
           {formatMinutes(entry.avgMinutes)}
         </span>
       </div>
@@ -330,90 +339,43 @@ function ListItem({
 function SkeletonRow() {
   return (
     <tr className="border-b border-line-soft last:border-0">
-      <td colSpan={6} className="py-3">
+      <td colSpan={6} className="board-skeleton">
         <div className="h-3.5 animate-pulse bg-raised/50" />
       </td>
     </tr>
   );
 }
 
-function TableRow({
-  entry,
-  rank,
-  active,
-  dimmed,
-  onActivate,
-  edition,
-  pinned,
-}: {
-  entry: LeaderboardEntry;
-  rank: number;
-  active: boolean;
-  dimmed: boolean;
-  onActivate: () => void;
-  edition: string;
-  pinned: boolean;
-}) {
-  const logo = vendorLogo(entry.vendor);
+function TableRow({ entry, rank, active, dimmed, onActivate, edition, pinned }: RowProps) {
   const color = vendorColor(entry.vendor);
 
   return (
     <tr
       onClick={onActivate}
-      className={`cursor-pointer border-b border-line-soft transition-opacity last:border-0 ${
-        active ? "bg-accent-soft/35" : "hover:bg-raised/35"
-      } ${dimmed ? "opacity-35" : "opacity-100"}`}
+      data-active={active}
+      className={`board-entry ${dimmed ? "opacity-35" : ""}`}
     >
-      <td className="whitespace-nowrap py-2.5 pr-6">
-        <div className="flex items-center gap-2.5">
-          <span
-            className={`w-4 text-right font-data text-[11px] tabular-nums ${
-              rank <= 3 ? "font-semibold text-accent" : "text-faint"
-            }`}
-          >
-            {rank}
-          </span>
-          {logo ? (
-            <img src={logo} alt={entry.vendor} className="size-3.5 shrink-0" />
-          ) : (
-            <span className="size-1.5 shrink-0 rounded-full" style={{ background: color }} />
-          )}
-          <Link
-            href={modelPath(entry.id, edition, pinned)}
-            onClick={(e) => e.stopPropagation()}
-            className="font-data text-[12px] font-medium underline-offset-2 hover:text-accent hover:underline"
-          >
-            {entry.model}
-          </Link>
-          {entry.effort && (
-            <span className="font-data text-[10px] text-faint">[{entry.effort}]</span>
-          )}
-        </div>
+      <td>
+        <ModelIdentity entry={entry} rank={rank} edition={edition} pinned={pinned} />
       </td>
-      <td className="px-3 py-2.5">
+      <td>
         <div className="flex items-center gap-2.5">
           <PassBar
             value={entry.passAt1}
             rollouts={entry.passAt1ByRollout}
             color={color}
           />
-          <span className="min-w-[3.25rem] shrink-0 font-data font-medium tabular-nums">
+          <span className="board-score">
             {formatPassRate(entry.passAt1)}
           </span>
         </div>
       </td>
-      <td className="whitespace-nowrap px-3 py-2.5 text-right font-data text-muted tabular-nums">
+      <td>
         {entry.avgCostUsd == null ? "—" : `$${entry.avgCostUsd.toFixed(2)}`}
       </td>
-      <td className="whitespace-nowrap px-3 py-2.5 text-right font-data text-muted tabular-nums">
-        {formatTokens(entry.avgOutputTokens)}
-      </td>
-      <td className="whitespace-nowrap px-3 py-2.5 text-right font-data text-muted tabular-nums">
-        {entry.avgSteps}
-      </td>
-      <td className="whitespace-nowrap px-3 py-2.5 text-right font-data text-muted tabular-nums">
-        {formatMinutes(entry.avgMinutes)}
-      </td>
+      <td>{formatTokens(entry.avgOutputTokens)}</td>
+      <td>{entry.avgSteps}</td>
+      <td>{formatMinutes(entry.avgMinutes)}</td>
     </tr>
   );
 }
@@ -435,9 +397,9 @@ function PassBar({
 
   return (
     <div className="relative h-4 min-w-0 flex-1" aria-hidden="true">
-      <div className="absolute inset-y-[3px] left-0 right-0 bg-raised" />
+      <div className="absolute inset-y-1 inset-x-0 bg-[var(--cfe-soft)]" />
       <div
-        className="absolute inset-y-[3px] left-0"
+        className="absolute inset-y-1 left-0"
         style={{ width: `${mean}%`, background: color }}
       />
       {xs.length > 0 && (
@@ -448,7 +410,7 @@ function PassBar({
               y1="50%"
               x2={`${hi}%`}
               y2="50%"
-              stroke="var(--color-ink)"
+              stroke="var(--cfe-ink)"
               strokeWidth={1}
             />
           )}
@@ -458,7 +420,7 @@ function PassBar({
               cx={`${x}%`}
               cy="50%"
               r={2}
-              fill="var(--color-ink)"
+              fill="var(--cfe-ink)"
             />
           ))}
         </svg>

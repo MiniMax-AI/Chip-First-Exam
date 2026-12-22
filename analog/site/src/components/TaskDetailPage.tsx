@@ -14,8 +14,7 @@ import TaskAuthors from "./TaskAuthors";
 import ReferenceResultSection from "./ReferenceResultSection";
 import TaskSchematic from "./TaskSchematic";
 
-const NAV_LINK =
-  "inline-flex min-h-9 items-center gap-1.5 text-[15px] text-muted transition-colors hover:text-ink";
+const NAV_LINK = "cfe-action";
 
 export default function TaskDetailPage({
   id,
@@ -262,15 +261,13 @@ function ArtifactsSection({
 
   return (
     <section className="mt-8 sm:mt-12">
-      <div className="sticky top-12 z-20 -mx-4 border-y border-line bg-bg/90 backdrop-blur-sm sm:static sm:z-auto sm:mx-0 sm:bg-transparent sm:backdrop-blur-none">
-        <div className="flex gap-x-1 overflow-x-auto overscroll-x-contain px-4 font-data text-[13px] [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-x-6 sm:gap-y-1.5 sm:overflow-visible sm:px-1 sm:py-2.5 sm:text-[14px] [&::-webkit-scrollbar]:hidden">
+      <div className="sticky top-[var(--header-height)] z-20 -mx-4 border-b border-line bg-bg/95 backdrop-blur-sm sm:static sm:z-auto sm:mx-0 sm:bg-transparent sm:backdrop-blur-none">
+        <div className="cfe-tab-row cfe-file-tabs px-4 sm:flex-wrap sm:px-0">
           {hasTrials && (
             <button
               onClick={() => toggle("trials")}
               aria-expanded={trialsActive}
-              className={`shrink-0 px-2 py-2.5 transition-colors sm:px-0 sm:py-0 ${
-                trialsActive ? "text-accent" : "text-muted hover:text-ink"
-              }`}
+              type="button"
             >
               {t.trialsLabel}
               <span className="ml-1.5 font-semibold text-ink">
@@ -292,9 +289,7 @@ function ArtifactsSection({
                 onClick={() => toggle(key)}
                 aria-expanded={active}
                 title={statsTitle}
-                className={`shrink-0 px-2 py-2.5 transition-colors sm:px-0 sm:py-0 ${
-                  active ? "text-accent" : "text-muted hover:text-ink"
-                }`}
+                type="button"
               >
                 {label}
               </button>

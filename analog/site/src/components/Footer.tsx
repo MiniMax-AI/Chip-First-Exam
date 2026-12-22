@@ -6,7 +6,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-line-soft">
-      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+      <div className="site-wrap py-8">
         <p className="max-w-4xl font-data text-[10px] leading-relaxed text-faint uppercase">
           {t.footerCanary}
         </p>
@@ -36,7 +36,7 @@ export default function Footer() {
               rel="noreferrer"
               className="transition-colors hover:text-ink"
             >
-              {t.navGitHub}
+              {t.navGitHub} ↗
             </a>
           </div>
         </div>

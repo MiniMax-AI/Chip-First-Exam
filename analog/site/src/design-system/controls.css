@@ -1,0 +1,119 @@
+/* Native links and controls keep their routing, toggle and keyboard semantics. */
+.cfe-action, .cfe-segments, .cfe-tab-row, .cfe-list-action, .cfe-selector {
+  font: 500 14px/20px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.cfe-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 32px;
+  padding: 5px 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  transition: border-color 120ms, background-color 120ms;
+}
+.cfe-action:hover { border-color: var(--color-ink); }
+.cfe-action:active { background-color: var(--color-raised); }
+.cfe-action-lg { min-height: 40px; border-radius: 8px; padding-inline: 16px; }
+.cfe-action-icon { width: 32px; padding: 0; }
+.cfe-action.cfe-edition { padding: 4px 8px; font-size: 12px; gap: 4px; cursor: pointer; }
+.cfe-edition[aria-expanded=true] { border-color: var(--cfe-focus, #285d94); }
+.cfe-action[aria-disabled=true] { color: var(--color-faint); background: var(--color-raised); }
+.cfe-segments {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--color-raised);
+}
+.cfe-segments button {
+  flex: none;
+  padding: 3px 11px;
+  border-radius: 4px;
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 13px;
+  transition: background 120ms, color 120ms;
+}
+.cfe-segments button:hover { color: var(--color-ink); background: var(--color-line); }
+.cfe-segments button:is([aria-selected=true], [aria-pressed=true]) {
+  color: var(--color-surface);
+  background: var(--cfe-primary, #202834);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(23 33 46 / 14%);
+}
+.cfe-segments .count { opacity: .8; font-weight: 400; }
+.cfe-tab-row {
+  display: flex;
+  column-gap: 24px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.cfe-tab-row button {
+  flex: none;
+  min-height: 46px;
+  color: var(--color-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 120ms, border-color 120ms;
+}
+.cfe-tab-row button:hover { color: var(--color-ink); }
+.cfe-tab-row button:is([aria-expanded=true], [aria-pressed=true]) {
+  color: var(--cfe-primary, #202834);
+  font-weight: 600;
+  border-color: currentColor;
+}
+.cfe-list-action {
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+  min-height: 32px;
+  transition: color 120ms, background 120ms;
+}
+.cfe-list-action:not(:disabled), .cfe-selector { cursor: pointer; }
+.cfe-list-action:hover:not(:disabled) { color: var(--color-ink); background: var(--color-raised); }
+.cfe-list-action:is([aria-current=true], [aria-current=page], [aria-selected=true], [aria-expanded=true]):not(:disabled) {
+  color: var(--color-accent-ink);
+  background: var(--color-accent-soft);
+}
+.cfe-selector {
+  display: block;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  transition: border-color 120ms, background 120ms;
+}
+.cfe-selector:hover { border-color: var(--color-muted); color: var(--color-ink); }
+.cfe-selector[aria-current=page] {
+  color: var(--color-ink);
+  border-color: var(--color-accent-ink);
+  background: color-mix(in srgb, var(--color-accent-ink) 7%, var(--color-surface));
+}
+:is(.cfe-action, .cfe-segments button, .cfe-tab-row button, .cfe-list-action, .cfe-selector):focus-visible {
+  outline: 2px solid var(--cfe-focus, #285d94);
+  outline-offset: -2px;
+}
+@media (max-width: 639px) {
+  .cfe-tab-row { column-gap: 18px; font-size: 13px; }
+  .cfe-tab-row button { min-height: 40px; }
+  .cfe-segments button { padding-inline: 8px; font-size: 12px; }
+  .cfe-action:not(.cfe-action-lg, .cfe-action-icon) { font-size: 12px; padding-inline: 8px; gap: 4px; }
+}
+@media (max-width: 459px) {
+  .cfe-file-tabs { column-gap: 8px; font-size: 12px; }
+  .cfe-file-tabs button {
+    flex: 1 1 auto;
+    min-width: min-content;
+    padding-block: 6px;
+    text-wrap: balance;
+  }
+}
