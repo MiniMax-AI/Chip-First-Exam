@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DESIGN_SKILL_ROOT, matchDesignSkillPath } from "../src/lib/designSkillRoutes.ts";
 import { EDITIONS, LATEST_EDITION } from "../src/lib/editions.ts";
+import { pageHref, queryLocale } from "../src/lib/pageLocation.ts";
 import { matchModelPath, modelPath } from "../src/lib/modelRoutes.ts";
 import {
   legacyRedirect,
@@ -15,6 +16,15 @@ import { isModelVisible } from "../shared/modelVisibility.ts";
 
 assert.equal(LATEST_EDITION.id, "2608");
 assert.equal(TASKS_PATH, "/tasks");
+
+assert.equal(queryLocale("?metric=cost&lang=zh"), "zh");
+assert.equal(queryLocale("?lang=en"), "en");
+assert.equal(queryLocale("?lang=fr"), null);
+assert.equal(pageHref("/tasks", "zh"), "/tasks?lang=zh");
+assert.equal(pageHref("/?metric=cost#leaderboard", "en"), "/?metric=cost&lang=en#leaderboard");
+assert.equal(pageHref("/2608/tasks/a?lang=en#solution", "zh"), "/2608/tasks/a?lang=en#solution");
+assert.equal(pageHref("https://example.com/paper", "zh"), "https://example.com/paper");
+assert.equal(pageHref("#leaderboard", "zh"), "#leaderboard");
 
 // Default unprefixed routes resolve to LATEST_EDITION
 assert.deepEqual(matchEditionHomePath("/"), { edition: LATEST_EDITION.id, pinned: false });

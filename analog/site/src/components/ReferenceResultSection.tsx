@@ -1,3 +1,5 @@
+import CheckOutlined from "@ant-design/icons/es/icons/CheckOutlined";
+import CloseOutlined from "@ant-design/icons/es/icons/CloseOutlined";
 import type { ReferenceResult } from "../lib/types";
 import { useLocale } from "../lib/i18n";
 
@@ -21,63 +23,41 @@ function measurementValue(value: number): string {
 export default function ReferenceResultSection({ result }: { result?: ReferenceResult }) {
   const { t } = useLocale();
 
-  if (!result) {
-    return (
-      <section className="mt-8 border-y border-line py-5 sm:mt-12 sm:py-7">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight sm:text-2xl">{t.referenceResultTitle}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-muted">{t.referenceResultPending}</p>
-          </div>
-          <span className="w-fit border border-amber/40 px-2 py-1 font-data text-[11px] text-amber">
-            {t.referenceResultPendingBadge}
-          </span>
-        </div>
-      </section>
-    );
-  }
-
-  const passed = result.status === "passed";
+  const passed = result?.status === "passed";
   return (
-    <section className="mt-8 sm:mt-12">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-3">
-        <div>
-          <h2 className="text-lg font-bold tracking-tight sm:text-2xl">{t.referenceResultTitle}</h2>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted">
-            {t.referenceResultSubtitle}
-          </p>
-        </div>
-        <span
-          className={`border px-2 py-1 font-data text-[11px] ${
-            passed ? "border-accent/40 text-accent" : "border-rose/40 text-rose"
-          }`}
-        >
-          {passed ? t.referenceResultPassed : t.referenceResultFailed}
+    <section className="task-signoff">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>{t.referenceResultTitle}</h2>
+        <span className="reference-badge" data-status={!result ? "pending" : passed ? "pass" : "fail"}>
+          {result && (passed ? <CheckOutlined aria-hidden /> : <CloseOutlined aria-hidden />)}
+          {!result ? t.referenceResultPendingBadge : passed ? t.referenceResultPassed : t.referenceResultFailed}
         </span>
       </div>
+      <p className="mt-2 text-muted">{result ? t.referenceResultSubtitle : t.referenceResultPending}</p>
+      {result && (
+        <dl className="reference-stats">
+          <Stat label={t.referenceResultReward} value={result.reward.toFixed(3)} />
+          <Stat label={t.referenceResultChecks} value={`${result.tests_passed}/${result.tests_total}`} />
+          <Stat
+            label={t.referenceResultDuration}
+            value={duration(result.runtime.wall_clock_seconds)}
+          />
+          <Stat
+            label={t.referenceResultRuns}
+            value={result.runtime.ngspice_runs?.toString() ?? "—"}
+          />
+        </dl>
+      )}
 
-      <dl className="grid grid-cols-2 border-x border-b border-line sm:grid-cols-4">
-        <Stat label={t.referenceResultReward} value={result.reward.toFixed(3)} />
-        <Stat label={t.referenceResultChecks} value={`${result.tests_passed}/${result.tests_total}`} />
-        <Stat
-          label={t.referenceResultDuration}
-          value={duration(result.runtime.wall_clock_seconds)}
-        />
-        <Stat
-          label={t.referenceResultRuns}
-          value={result.runtime.ngspice_runs?.toString() ?? "—"}
-        />
-      </dl>
-
-      {result.metrics.length > 0 && (
-        <div className="reference-table-wrap mt-5">
-          <table className="reference-table">
+      {result && result.metrics.length > 0 && (
+        <div className="reference-table-wrap">
+          <table className="reference-table" aria-label={t.referenceResultTitle}>
             <thead>
               <tr>
-                <th>{t.referenceResultSpecification}</th>
-                <th>{t.referenceResultMetric}</th>
-                <th>{t.referenceResultValue}</th>
-                <th>{t.referenceResultStatus}</th>
+                <th scope="col">{t.referenceResultSpecification}</th>
+                <th scope="col">{t.referenceResultMetric}</th>
+                <th scope="col">{t.referenceResultValue}</th>
+                <th scope="col">{t.referenceResultStatus}</th>
               </tr>
             </thead>
             <tbody>
@@ -85,15 +65,18 @@ export default function ReferenceResultSection({ result }: { result?: ReferenceR
                 const ok = metric.status === "pass";
                 return (
                   <tr key={metric.id}>
-                    <td className="reference-primary-data">{metric.specification}</td>
-                    <td className="reference-primary-data reference-number-cell">
+                    <td>{metric.specification}</td>
+                    <td className="reference-number-cell">
                       {measurementValue(metric.metric)}
                     </td>
-                    <td className="reference-primary-data reference-number-cell">
+                    <td className="reference-number-cell">
                       {measurementValue(metric.value)}
                     </td>
-                    <td className={`reference-primary-data reference-status-cell ${ok ? "reference-pass" : "reference-fail"}`}>
-                      {ok ? t.referenceResultPass : t.referenceResultFail}
+                    <td>
+                      <span className="reference-status" data-status={ok ? "pass" : "fail"}>
+                        {ok ? <CheckOutlined aria-hidden /> : <CloseOutlined aria-hidden />}
+                        {ok ? t.referenceResultPass : t.referenceResultFail}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -102,16 +85,15 @@ export default function ReferenceResultSection({ result }: { result?: ReferenceR
           </table>
         </div>
       )}
-
     </section>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-r border-line p-3 last:border-r-0 even:border-r-0 sm:even:border-r sm:last:border-r-0">
-      <dt className="font-data text-[10px] uppercase tracking-wide text-faint">{label}</dt>
-      <dd className="reference-primary-data mt-1">{value}</dd>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }

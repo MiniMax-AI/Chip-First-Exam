@@ -6,7 +6,7 @@ import theme from "antd/es/theme";
 import { controlTheme, foundations } from "../design-system/foundations";
 import { FilterChips } from "../design-system/FilterChips";
 import "./scatter-plot.css";
-import { withBase } from "../lib/basePath";
+import { usePageHref } from "../lib/router";
 import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
 import {
@@ -289,14 +289,14 @@ export default function ScatterSection({
   }
 
   return (
-    <section id="chart" className="scroll-mt-16">
+    <section>
       <ConfigProvider theme={toolbarTheme}>
         <div className="scatter-toolbar benchmark-compact" style={plotStyle}>
           <div className="scatter-controls">
             <Tabs
               className="metric-tabs"
               activeKey={metricId}
-              animated={false}
+              animated={{ inkBar: true, tabPane: false }}
               items={metrics.map((m) => ({ key: m.id, label: t[m.labelKey] }))}
               onChange={(id) => setMetricId(id as MetricId)}
             />
@@ -1531,6 +1531,7 @@ function ChartTooltip({
   pinned: boolean;
 }) {
   const { t } = useLocale();
+  const hrefFor = usePageHref();
   const logo = vendorLogo(e.vendor);
   return (
     <div className="plot-tooltip" role="tooltip">
@@ -1541,7 +1542,7 @@ function ChartTooltip({
           <span className="size-1.5 rounded-full" style={{ background: e.fill }} />
         )}
         <a
-          href={withBase(modelPath(e.id, edition, pinned))}
+          href={hrefFor(modelPath(e.id, edition, pinned))}
           className="pointer-events-auto font-semibold underline-offset-2 hover:underline"
         >
           {e.model}

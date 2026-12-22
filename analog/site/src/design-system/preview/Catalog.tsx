@@ -10,7 +10,7 @@ import DownloadOutlined from "@ant-design/icons/es/icons/DownloadOutlined";
 import TranslationOutlined from "@ant-design/icons/es/icons/TranslationOutlined";
 import ArrowUpOutlined from "@ant-design/icons/es/icons/ArrowUpOutlined";
 import brand from "./brand.svg";
-import { withBase } from "../../lib/basePath";
+import RefreshBrand from "../RefreshBrand";
 import { LATEST_EDITION, leaderboardDataUrl } from "../../lib/editions";
 import { useJson } from "../../lib/useData";
 import type { Leaderboard } from "../../lib/types";
@@ -146,10 +146,10 @@ export function Catalog({
     <div className="catalog" style={{ ...benchmarkStyle, ...colors } as CSSProperties} id="top">
       <header className="bar">
         <div className="frame">
-          <a href={withBase("/")} className="brand">
+          <RefreshBrand zh={zh} className="brand">
             <img src={brand} alt="" width="28" height="28" />
             <span>Chip First Exam</span>
-          </a>
+          </RefreshBrand>
           <span className="edition site-edition">Analog · {LATEST_EDITION.id}</span>
           <div className="actions">
             <Button
