@@ -28,6 +28,7 @@ await build({
   jsx: "automatic",
   alias: { "react-dom/server": "react-dom/server.browser" },
   define: {
+    "process.env.NODE_ENV": JSON.stringify("production"),
     "import.meta.env.BASE_URL": JSON.stringify(baseUrl),
     "import.meta.env.VITE_TRAJECTORY_ORIGIN": JSON.stringify(
       process.env.VITE_TRAJECTORY_ORIGIN ?? "",
@@ -79,7 +80,7 @@ try {
   process.exit(0);
 }
 
-const { html, data } = rendered;
+const { html, data, styles } = rendered;
 
 // Prevent Jekyll filtering on GitHub Pages and provide SPA 404 fallback shell.
 writeFileSync(join(distDir, ".nojekyll"), "");
@@ -134,7 +135,7 @@ const output = withRoot.replace("</body>", `${dataScript}</body>`);
 if (output === withRoot) {
   throw new Error("prerender: </body> marker not found");
 }
-writeFileSync(htmlPath, output);
+writeFileSync(htmlPath, output.replace("</head>", () => `${styles}</head>`));
 rmSync(outDir, { recursive: true, force: true });
 console.log(
   `Prerendered home page (${html.length} chars) + ${staticRoutes.size} static route shells (base="${baseUrl}")`,

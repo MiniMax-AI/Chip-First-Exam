@@ -1,3 +1,7 @@
+import { benchmarkStyle } from "./design-system/foundations";
+import DesignProvider from "./design-system/DesignProvider";
+// Load responsive overrides after the shared controls, independent of lazy chunk order.
+import "./components/scatter-toolbar.css";
 import {
   type ComponentType,
   lazy,
@@ -77,7 +81,9 @@ const ChangeLogPage = lazyWithReload(() => import("./components/ChangeLogPage"))
 export default function App() {
   return (
     <LocaleProvider>
-      <AppShell />
+      <DesignProvider>
+        <AppShell />
+      </DesignProvider>
     </LocaleProvider>
   );
 }
@@ -117,14 +123,16 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" style={benchmarkStyle}>
       <Header
         edition={activeEdition}
         onEditionChange={handleEditionChange}
+        currentSection={
+          homeRoute ? "overview" : isChangeLog ? "changelog" : taskRoute || trialRoute ? "tasks" : undefined
+        }
         homeHref={editionHomePath(activeEdition, pinned)}
         tasksHref={editionTasksPath(activeEdition, pinned)}
         leaderboardUrl={leaderboardDataUrl(activeEdition)}
-        wide={Boolean(taskRoute && !taskRoute.taskId)}
       />
       <main>
         <Suspense fallback={null}>
@@ -192,17 +200,19 @@ function ChartFallback({
   );
 }
 
-/** Mirrors the six equal-sized time-course cards and their fixed-width grid. */
+/** Use the same grid as the loaded time-course figures. */
 function FiguresFallback() {
   return (
     <section aria-hidden="true">
       <div className="mb-3 h-7 w-56 animate-pulse bg-raised/40" />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(0,20rem))] justify-center gap-4">
+      <div className="timecourse-grid">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <article key={i} className="timecourse-card flex w-full min-w-0 flex-col border border-line bg-surface p-4">
-            <div className="h-[4.25rem] shrink-0" />
-            <div className="timecourse-plot animate-pulse bg-raised/40" />
-            <div className="mt-2 h-[11rem]" />
+          <article key={i} className="timecourse-card min-w-0 rounded-lg border border-line bg-surface p-4">
+            <div className="h-[4.25rem]" />
+            <div className="timecourse-body">
+              <div className="timecourse-plot animate-pulse bg-raised/40" />
+              <div className="mt-2 h-[11rem]" />
+            </div>
           </article>
         ))}
       </div>
@@ -285,9 +295,9 @@ function HomePage({ edition, pinned }: { edition: string; pinned: boolean }) {
 
   return (
     <>
-      <Hero stats={leaderboard.data?.stats} edition={edition} />
+      <Hero stats={leaderboard.data?.stats} edition={edition} tasksHref={editionTasksPath(edition, pinned)} />
 
-      <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 pb-20 sm:gap-16 sm:px-8 sm:pb-24">
+      <div className="site-wrap flex flex-col gap-8 pb-20 sm:gap-12 sm:pb-24">
         {leaderboard.error ? (
           <DataError message={leaderboard.error} />
         ) : (

@@ -1,0 +1,138 @@
+.scatter-toolbar {
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.scatter-controls, .scatter-options, .label-options, .scatter-legend,
+.weight-filters, .frontier-key, .scatter-vendors, .vendor-actions {
+  display: flex;
+  align-items: center;
+}
+
+.scatter-controls {
+  justify-content: space-between;
+  container: chart-controls / inline-size;
+  white-space: nowrap;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.scatter-options {
+  gap: 12px;
+  margin-left: auto;
+}
+
+.scatter-controls > * { flex: none; }
+.label-options { gap: 6px; }
+.scatter-models { margin-left: auto; }
+.scatter-legend {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 11.5px;
+  padding-top: 6px;
+}
+.frontier-key { gap: 6px; }
+.weight-filters {
+  gap: 14px;
+}
+.weight-filters button { gap: 5px; align-items: center; min-height: 24px; }
+.scatter-vendors { gap: 10px; padding-top: 8px; }
+.scatter-toolbar .scatter-vendors { gap: 8px; padding-top: 6px; }
+@media (min-width: 1101px) and (max-width: 1210px) {
+  .scatter-vendors .cfe-chips button { padding-inline: 3px; gap: 4px; }
+  .scatter-vendors .vendor-actions { padding-left: 8px; gap: 8px; }
+}
+.vendor-actions {
+  gap: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--color-line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.scatter-toolbar .vendor-actions {
+  align-self: flex-start;
+  gap: 10px;
+  padding-left: 10px;
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.vendor-actions button { min-height: 24px; cursor: pointer; }
+.vendor-actions button:enabled:hover { color: var(--color-accent-ink); }
+.vendor-actions button:disabled { color: var(--color-faint); cursor: default; }
+
+@media (max-width: 1100px) {
+  .scatter-vendors .cfe-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+/* Keep the scale, labels and model picker on the same line when changing axes.
+   Container queries handle the remaining space after gutters and scrollbars. */
+@media (width < 1200px) {
+  .scatter-toolbar .metric-tabs .ant-tabs-tab { padding-inline: 8px; }
+  .scatter-options { gap: 8px; }
+  .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 7px; }
+}
+@media (width < 960px) {
+  /* Keep the access marker visible and its full label in the accessible name. */
+  .scatter-controls [data-model-active-badge] { padding-inline: 2px; }
+  .scatter-controls [data-model-active-badge] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@container chart-controls (width < 780px) {
+  .scatter-toolbar .metric-tabs .ant-tabs-tab { padding-inline: 6px; }
+  .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 6px; }
+  .scatter-options:has(> .ant-segmented) .label-options > span { display: none; }
+}
+@media (width < 768px) {
+  .scatter-controls { flex-direction: column; align-items: stretch; gap: 8px; }
+  .scatter-controls .scatter-options { margin: 0; }
+  @container chart-controls (width >= 420px) {
+    .scatter-options:has(> .ant-segmented) .label-options > span { display: inline; }
+  }
+  .scatter-toolbar .metric-tabs .ant-tabs-nav-list { width: 100%; }
+  .scatter-toolbar .metric-tabs .ant-tabs-tab {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .scatter-legend { gap: 4px 12px; }
+  .scatter-vendors { display: block; }
+  .scatter-vendors .cfe-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vendor-actions { justify-content: end; border: 0; padding-top: 4px; }
+}
+@media (width < 480px) {
+  .scatter-legend { font-size: 11px; }
+  .frontier-key { gap: 5px; }
+  .scatter-vendors .cfe-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scatter-vendors .cfe-chips button { padding-inline: 4px; }
+}
+@container chart-controls (width < 370px) {
+  .scatter-options { gap: 5px; }
+  .scatter-options .ant-segmented .ant-segmented-item-label { padding-inline: 5px; }
+  .scatter-options .cfe-model-picker .model-trigger { min-width: auto; padding-inline: 5px; }
+  .scatter-toolbar .metric-tabs .ant-tabs-tab { font-size: 11.5px; padding-inline: 2px; }
+}
+@container chart-controls (width < 330px) {
+  .scatter-toolbar .metric-tabs .ant-tabs-tab { font-size: 11px; padding-inline: 1px; letter-spacing: -.025em; }
+  .scatter-options:has(> .ant-segmented) { gap: 4px; }
+
+  .scatter-options:has(> .ant-segmented) .ant-segmented { font-size: 11px; }
+  .scatter-options:has(> .ant-segmented) .ant-segmented-item-label { padding-inline: 4px; }
+  .scatter-options:has(> .ant-segmented) .model-trigger {
+    gap: 2px;
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+  .scatter-controls [data-model-active-badge] { padding: 0; }
+}
+@media (width < 768px) and (pointer: coarse) {
+  .scatter-toolbar { --cfe-toolbarHeight: 34px; --cfe-compactVendorHeight: 30px; }
+  .scatter-toolbar .vendor-actions button, .weight-filters button { min-height: 32px; }
+}

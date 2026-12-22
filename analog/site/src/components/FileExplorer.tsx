@@ -73,11 +73,7 @@ export default function FileExplorer({
                   onClick={() => onSelect(file.path)}
                   aria-current={active ? "true" : undefined}
                   title={file.path}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 px-2.5 transition-colors ${
-                    active
-                      ? "bg-raised text-accent"
-                      : "text-muted hover:bg-raised/50 hover:text-ink"
-                  }`}
+                  className="cfe-list-action inline-flex shrink-0 items-center gap-1.5 border border-line bg-surface px-2.5"
                 >
                   <FileTypeIcon kind="file" path={file.path} />
                   <span className="max-w-[10rem] truncate">{name}</span>
@@ -88,7 +84,7 @@ export default function FileExplorer({
           {/* Desktop: folder tree */}
           <nav
             aria-label="Task files"
-            className="hidden max-h-48 shrink-0 overflow-y-auto border-b border-line-soft py-1.5 font-data text-[13px] sm:block sm:sticky sm:top-12 sm:max-h-[calc(100svh-3rem)] sm:w-56 sm:self-start sm:border-b-0 sm:border-r"
+            className="hidden max-h-48 shrink-0 overflow-y-auto border-b border-line-soft py-1.5 font-data text-[13px] sm:block sm:sticky sm:top-[var(--header-height)] sm:max-h-[calc(100svh-var(--header-height))] sm:w-56 sm:self-start sm:border-b-0 sm:border-r"
           >
             <TreeLevel
               nodes={tree}
@@ -135,11 +131,7 @@ function TreeLevel({
               type="button"
               onClick={() => onSelect(node.path)}
               aria-current={selectedPath === node.path ? "true" : undefined}
-              className={`flex w-full items-center gap-1.5 px-3 py-1 text-left transition-colors ${
-                selectedPath === node.path
-                  ? "bg-raised text-accent"
-                  : "text-muted hover:bg-raised/50 hover:text-ink"
-              }`}
+              className="cfe-list-action flex w-full items-center gap-1.5 px-3 py-1 text-left"
               style={{ paddingLeft: `${12 + depth * 12}px` }}
             >
               <FileTypeIcon kind="file" path={node.path} />
@@ -175,7 +167,7 @@ function TreeFolder({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-1.5 px-3 py-0.5 text-left text-[12px] text-faint transition-colors hover:text-muted"
+        className="cfe-list-action flex w-full items-center gap-1.5 px-3 py-1 text-left"
         style={{ paddingLeft: `${12 + depth * 12}px` }}
       >
         <FileTypeIcon kind="folder" name={node.name} open={open} />

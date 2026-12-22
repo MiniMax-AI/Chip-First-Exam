@@ -86,7 +86,7 @@ function SkillDocument({
 
   return (
     <article className="min-w-0 border border-line bg-surface">
-      <header className="sticky top-12 z-10 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
+      <header className="sticky top-[var(--header-height)] z-10 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-data text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
@@ -103,7 +103,7 @@ function SkillDocument({
             download={version.id === "v4" ? "analog-circuit-knowledge-SKILL.md" : undefined}
             target="_blank"
             rel="noreferrer"
-            className="text-[12px] text-muted underline underline-offset-4 transition-colors hover:text-ink"
+            className="cfe-action shrink-0"
           >
             {version.id === "v4" ? "Download Markdown ↓" : "Raw Markdown ↗"}
           </a>
@@ -137,7 +137,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
 
   return (
     <div className="mx-auto max-w-[96rem] px-4 pt-7 pb-20 sm:px-8 sm:pt-12 sm:pb-24">
-      <a href={withBase("/skills")} className="mb-4 inline-block text-sm text-accent underline underline-offset-4">← All experiment Skills</a>
+      <a href={withBase("/skills")} className="cfe-action mb-4">← All experiment Skills</a>
       <div className="flex flex-col gap-5 border-b border-line pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="font-data text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
@@ -152,7 +152,7 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
         </div>
         <a
           href={withBase(DESIGN_SKILL_ROOT)}
-          className="inline-flex min-h-10 w-fit items-center border border-line px-4 text-sm font-medium text-ink transition-colors hover:border-muted hover:bg-raised"
+          className="cfe-action cfe-action-lg"
         >
           Compare all versions
         </a>
@@ -165,11 +165,8 @@ export default function DesignSkillPage({ selected }: { selected?: DesignSkillVe
             <a
               key={version.id}
               href={withBase(`${DESIGN_SKILL_ROOT}/${version.id}`)}
-              className={`border px-4 py-3 transition-colors ${
-                active
-                  ? "border-accent bg-accent/10 text-ink"
-                  : "border-line bg-surface text-muted hover:border-muted hover:text-ink"
-              }`}
+              aria-current={active ? "page" : undefined}
+              className="cfe-selector px-4 py-3"
             >
               <span className="font-data text-xs font-semibold uppercase tracking-[0.1em]">
                 {version.label}

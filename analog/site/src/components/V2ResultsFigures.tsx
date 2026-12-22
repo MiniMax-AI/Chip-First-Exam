@@ -199,7 +199,7 @@ function TimecourseFigure({ figure }: { figure: FigureDefinition }) {
         {skillHref ? (
           <a
             href={withBase(skillHref)}
-            className="underline decoration-line underline-offset-2 transition-colors hover:text-ink"
+            className="cfe-anchor transition-colors hover:text-ink"
             title={`Read ${label}`}
           >
             {label}
@@ -212,8 +212,8 @@ function TimecourseFigure({ figure }: { figure: FigureDefinition }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="timecourse-plot min-h-0 shrink-0">
+    <div className="timecourse-body">
+      <div className="timecourse-plot">
         <StepLineChart data={data} labels={labels} seriesStyles={seriesStyles} />
       </div>
       <div data-timecourse-legend className="mt-2 border-t border-line-soft pt-4">
@@ -370,7 +370,7 @@ function StepLineChart({
       </svg>
       {hover && hoverRows.length > 0 && (
         <div
-          className="pointer-events-none absolute z-10 max-w-64 border border-line bg-surface px-2.5 py-1.5 text-[12px] shadow-xl"
+          className="pointer-events-none absolute z-10 max-w-64 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12px] shadow-xl"
           style={{
             left: hover.x,
             top: hover.y,
@@ -404,22 +404,22 @@ function StepLineChart({
 
 function TimecourseCard({ figure }: { figure: FigureDefinition }) {
   return (
-    <article data-timecourse-figure={figure.id} className="timecourse-card flex w-full min-w-0 flex-col border border-line bg-surface p-4">
+    <article data-timecourse-figure={figure.id} className="timecourse-card min-w-0 rounded-lg border border-line bg-surface p-4">
       {figure.title ? (
         <>
-          {/* Cards share a fixed width and header height, so the plots line up in any 3-, 2- or
-              1-column layout; each grid row stretches its cards to its longest legend. */}
-          <header className="h-[4.25rem] shrink-0">
+          <header className="min-h-[4.25rem]">
             <h3 className="text-base font-semibold tracking-tight">{figure.title}</h3>
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted">{figure.subtitle}</p>
+            <p className="mt-1 text-xs leading-5 text-muted">{figure.subtitle}</p>
           </header>
           <TimecourseFigure figure={figure} />
         </>
       ) : (
         <>
-          <div className="h-[4.25rem] shrink-0" />
-          <div className="timecourse-plot animate-pulse bg-raised/40" />
-          <div className="mt-2 h-[11rem]" />
+          <div className="h-[4.25rem]" />
+          <div className="timecourse-body">
+            <div className="timecourse-plot animate-pulse bg-raised/40" />
+            <div className="mt-2 h-[11rem]" />
+          </div>
         </>
       )}
     </article>
@@ -450,9 +450,9 @@ export default function V2ResultsFigures({
     <section>
       <SectionHeading id="v2-timecourse-results" title="Performance Factors" />
       {figures.error || grouped.error ? (
-        <p className="border border-rose/30 bg-surface px-4 py-3 text-sm text-rose">{figures.error || grouped.error}</p>
+        <p className="rounded-lg border border-rose/30 bg-surface px-4 py-3 text-sm text-rose">{figures.error || grouped.error}</p>
       ) : (
-        <div data-timecourse-comparisons className="grid grid-cols-[repeat(auto-fill,minmax(0,20rem))] justify-center gap-4">
+        <div data-timecourse-comparisons className="timecourse-grid">
           {displayedFigures.map((figure) => <TimecourseCard key={figure.id} figure={figure} />)}
         </div>
       )}

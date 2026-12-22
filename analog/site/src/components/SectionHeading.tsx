@@ -9,8 +9,8 @@ export default function SectionHeading({
 }) {
   return (
     <div id={id} className="mb-3 scroll-mt-16">
-      <h2 className="text-lg font-bold tracking-tight sm:text-xl">{title}</h2>
-      {subtitle && <p className="mt-1 text-[13px] text-muted">{subtitle}</p>}
+      <h2 className="text-xl leading-8 font-[650] tracking-[-0.03em] sm:text-2xl">{title}</h2>
+      {subtitle && <p className="mt-1 text-sm leading-[22px] text-muted">{subtitle}</p>}
     </div>
   );
 }

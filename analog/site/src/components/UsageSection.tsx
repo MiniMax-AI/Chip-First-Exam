@@ -1,4 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import ConfigProvider from "antd/es/config-provider";
+import Tabs from "antd/es/tabs";
+import theme from "antd/es/theme";
+import { controlTheme, foundations } from "../design-system/foundations";
+import "./scatter-toolbar.css";
+import "./usage-toolbar.css";
 import { formatCount, vendorColor, vendorLogo } from "../lib/format";
 import { useLocale, type Messages } from "../lib/i18n";
 import type { CostBreakdown, LeaderboardEntry, TokenBreakdown } from "../lib/types";
@@ -102,6 +108,8 @@ export default function UsageSection({
   onClear: () => void;
 }) {
   const { t } = useLocale();
+  const { token } = theme.useToken();
+  const toolbarTheme = useMemo(() => controlTheme(foundations(token)), [token]);
   const [viewId, setViewId] = useState<UsageView>(initialView);
   const view = VIEWS.find((candidate) => candidate.id === viewId)!;
   const visible = entries?.filter((entry) =>
@@ -111,31 +119,33 @@ export default function UsageSection({
   return (
     <section>
       <SectionHeading title={t.usageTitle} subtitle={t[view.subtitleKey]} />
-      <div className="mb-3 flex items-center justify-between gap-1.5 border-b border-line sm:gap-x-3">
-        <div className="flex min-w-0 flex-nowrap gap-x-0 font-data text-[9px] sm:gap-x-3.5 sm:text-[11px]">
-          {VIEWS.map((candidate) => (
-            <button
-              key={candidate.id}
-              onClick={() => setViewId(candidate.id)}
-              className={`min-h-9 shrink-0 px-1 transition-colors sm:min-h-0 sm:px-0 sm:pb-2 ${
-                candidate.id === viewId
-                  ? "border-b border-accent text-ink"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              <span className="sm:hidden">{t[candidate.shortLabelKey]}</span>
-              <span className="hidden sm:inline">{t[candidate.labelKey]}</span>
-            </button>
-          ))}
-        </div>
-        {entries && (
-          <ModelFilter
-            entries={entries}
-            selected={visibleIds}
-            onChange={onVisibleIdsChange}
+      <ConfigProvider theme={toolbarTheme}>
+        <div className="usage-toolbar">
+          <Tabs
+            activeKey={viewId}
+            animated={false}
+            onChange={(key) => setViewId(key as UsageView)}
+            items={VIEWS.map((candidate) => ({
+              key: candidate.id,
+              label: (
+                <>
+                  <span className="sm:hidden">{t[candidate.shortLabelKey]}</span>
+                  <span className="hidden sm:inline">{t[candidate.labelKey]}</span>
+                </>
+              ),
+            }))}
           />
-        )}
-      </div>
+          {entries && (
+            <div className="scatter-models">
+              <ModelFilter
+                entries={entries}
+                selected={visibleIds}
+                onChange={onVisibleIdsChange}
+              />
+            </div>
+          )}
+        </div>
+      </ConfigProvider>
       {viewId !== "cache" && <SegmentLegend />}
       {visible ? (
         visible.length === 0 ? (

@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useState } from "react";
+import ConfigProvider from "antd/es/config-provider";
+import Segmented from "antd/es/segmented";
+import Tabs from "antd/es/tabs";
+import theme from "antd/es/theme";
+import { controlTheme, foundations } from "../design-system/foundations";
+import { FilterChips } from "../design-system/FilterChips";
+import "./scatter-plot.css";
 import { withBase } from "../lib/basePath";
 import { LATEST_EDITION } from "../lib/editions";
 import type { LeaderboardEntry } from "../lib/types";
@@ -19,7 +26,6 @@ import { releaseMonths, V2_RELEASE_DATES } from "../lib/releaseDates";
 import { useIsNarrow } from "../lib/useMediaQuery";
 import { useChartSize } from "../lib/useChartSize";
 import ModelFilter from "./ModelFilter";
-import VendorFilterBar from "./VendorFilterBar";
 import { Waveform } from "./Hero";
 
 type MetricId = "tokens" | "steps" | "latency" | "cost" | "release";
@@ -198,7 +204,17 @@ export default function ScatterSection({
   onActivate: (id: string) => void;
   onClear: () => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const { token } = theme.useToken();
+  const { toolbarTheme, plotStyle } = useMemo(() => {
+    const values = foundations(token);
+    const plotStyle = {
+      ...Object.fromEntries(Object.entries(values.color).map(([key, value]) => [`--cfe-${key}`, value])),
+      "--plot-radius": `${values.radius.large}px`,
+      "--plot-note": `${values.typography.note.size}px`,
+    } as CSSProperties;
+    return { toolbarTheme: controlTheme(values), plotStyle };
+  }, [token]);
   const metrics = [RELEASE_METRIC, ...METRICS];
   const [metricId, setMetricId] = useState<MetricId>(() => initialMetric(metrics));
   const [scaleMode, setScaleMode] = useState<ScaleMode>("log");
@@ -274,198 +290,169 @@ export default function ScatterSection({
 
   return (
     <section id="chart" className="scroll-mt-16">
-      {/* Row 1: metric tabs on the left; clickable display settings & Models dropdown on the right. */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2 sm:gap-x-3">
-        <div className="flex min-w-0 flex-nowrap gap-x-0.5 font-data text-[10px] sm:gap-x-3.5 sm:text-[11px]">
-          {metrics.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setMetricId(m.id)}
-              className={`min-h-9 shrink-0 px-1.5 transition-colors sm:min-h-0 sm:px-0 sm:pb-0.5 ${
-                m.id === metricId
-                  ? "border-b border-accent text-ink"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              {t[m.labelKey]}
-            </button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 font-data text-[10px] sm:text-[11px]">
-          {selected.scaleToggle && (
-            <div
-              role="group"
-              aria-label="Axis scale"
-              className="inline-flex items-center border border-line bg-surface"
-            >
-              {(["log", "linear"] as const).map((mode) => (
+      <ConfigProvider theme={toolbarTheme}>
+        <div className="scatter-toolbar benchmark-compact" style={plotStyle}>
+          <div className="scatter-controls">
+            <Tabs
+              className="metric-tabs"
+              activeKey={metricId}
+              animated={false}
+              items={metrics.map((m) => ({ key: m.id, label: t[m.labelKey] }))}
+              onChange={(id) => setMetricId(id as MetricId)}
+            />
+            <div className="scatter-options">
+              {selected.scaleToggle && (
+                <Segmented<ScaleMode>
+                  aria-label={locale === "zh" ? "坐标轴刻度" : "Axis scale"}
+                  value={scaleMode}
+                  onChange={setScaleMode}
+                  options={[
+                    { value: "log", label: t.scaleLog },
+                    { value: "linear", label: t.scaleLinear },
+                  ]}
+                />
+              )}
+              <div className="label-options">
+                <span>{t.labelsHeading}</span>
+                <Segmented<LabelsMode>
+                  aria-label={t.labelsHeading}
+                  value={labelsMode}
+                  onChange={setLabelsMode}
+                  options={[
+                    { value: "frontier", label: t.labelsFrontier },
+                    { value: "all", label: t.labelsAll },
+                    { value: "off", label: t.labelsOff },
+                  ]}
+                />
+              </div>
+              {entries && (
+                <div className="scatter-models">
+                  <ModelFilter entries={entries} selected={visibleIds} onChange={onVisibleIdsChange} />
+                </div>
+              )}
+            </div>
+          </div>
+          {metric.timeline && (
+            <div className="scatter-legend">
+              <span className="frontier-key text-ink">
+                <svg width="20" height="5" viewBox="0 0 24 6" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="24"
+                    y2="3"
+                    stroke="var(--color-muted)"
+                    strokeWidth="1.8"
+                    strokeDasharray="5 4"
+                  />
+                </svg>
+                {t.overallFrontier}
+              </span>
+              <span className="frontier-key font-medium text-accent-ink">
+                <svg width="20" height="5" viewBox="0 0 24 6" aria-hidden="true">
+                  <line
+                    x1="0"
+                    y1="3"
+                    x2="24"
+                    y2="3"
+                    stroke="var(--color-accent)"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                {t.openWeightFrontier}
+              </span>
+              <span className="weight-filters">
                 <button
-                  key={mode}
                   type="button"
-                  aria-pressed={scaleMode === mode}
-                  onClick={() => setScaleMode(mode)}
-                  className={`px-2 py-0.5 transition-colors ${
-                    scaleMode === mode
-                      ? "bg-accent-soft text-accent-ink font-medium"
-                      : "text-muted hover:text-ink"
+                  aria-pressed={!allClosedHidden}
+                  onClick={() => toggleWeightGroup("closed")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 transition-colors ${
+                    allClosedHidden ? "text-faint line-through hover:text-muted" : "hover:text-ink"
                   }`}
                 >
-                  {mode === "log" ? t.scaleLog : t.scaleLinear}
+                  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                    <circle
+                      cx="6"
+                      cy="6"
+                      r="4.5"
+                      fill="var(--color-muted)"
+                      opacity={allClosedHidden ? 0.35 : 1}
+                    />
+                  </svg>
+                  {t.closedModelsCount.replace("{count}", String(closedCount))}
                 </button>
-              ))}
+                <button
+                  type="button"
+                  aria-pressed={!allOpenHidden}
+                  onClick={() => toggleWeightGroup("open")}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 transition-colors ${
+                    allOpenHidden ? "text-faint line-through hover:text-muted" : "hover:text-accent-ink"
+                  }`}
+                >
+                  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                    <circle
+                      cx="6"
+                      cy="6"
+                      r="4.8"
+                      fill="var(--color-accent)"
+                      opacity={allOpenHidden ? 0.35 : 1}
+                    />
+                    <circle cx="6" cy="6" r="1.9" fill="var(--color-bg)" />
+                  </svg>
+                  {t.openWeightModelsCount.replace("{count}", String(openCount))}
+                </button>
+              </span>
             </div>
           )}
-          <div
-            role="group"
-            aria-label={t.labelsHeading}
-            className="inline-flex items-center border border-line bg-surface"
-          >
-            <span className="border-r border-line px-1.5 py-0.5 text-[10px] text-faint">
-              {t.labelsHeading}
-            </span>
-            {(["frontier", "all", "off"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={labelsMode === mode}
-                onClick={() => setLabelsMode(mode)}
-                className={`px-2 py-0.5 transition-colors ${
-                  labelsMode === mode
-                    ? "bg-accent-soft text-accent-ink font-medium"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                {mode === "frontier"
-                  ? t.labelsFrontier
-                  : mode === "all"
-                    ? t.labelsAll
-                    : t.labelsOff}
-              </button>
-            ))}
-          </div>
-          {entries && (
-            <ModelFilter
-              entries={entries}
-              selected={visibleIds}
-              onChange={onVisibleIdsChange}
-            />
+          {vendors.length > 0 && (
+            <div className="scatter-vendors">
+              <FilterChips
+                label={locale === "zh" ? "厂商" : "Companies"}
+                options={vendors.map((v) => ({
+                  value: v,
+                  label: VENDOR_NAMES[v] ?? v,
+                  color: vendorColor(v),
+                }))}
+                selected={vendors.filter((v) => !hiddenVendors.has(v))}
+                onChange={(_, vendor) => toggleVendor(vendor)}
+              />
+              <div className="vendor-actions">
+                <button type="button" onClick={showAllVendors} disabled={!anyVendorHidden}>
+                  {t.showAll}
+                </button>
+                <button type="button" onClick={clearAllVendors} disabled={allVendorsHidden}>
+                  {t.clearAll}
+                </button>
+              </div>
+            </div>
           )}
         </div>
+      </ConfigProvider>
+
+      <div className="scatter-frame cfe-plot font-data" style={plotStyle}>
+        {plottedEntries ? (
+          <Chart
+            edition={edition}
+            pinned={pinned}
+            entries={plottedEntries}
+            metric={metric}
+            labelsMode={labelsMode}
+            vendorFiltered={anyVendorHidden}
+            allVendorsHidden={allVendorsHidden}
+            activeId={activeId}
+            onActivate={onActivate}
+            onClear={onClear}
+          />
+        ) : (
+          <div className="scatter-plot animate-pulse bg-raised/40" />
+        )}
       </div>
-
-      {/* Timeline frontier & Closed / Open-weight legend bar */}
-      {metric.timeline && (
-        <div className="mb-1.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 border-b border-line-soft pb-2 pt-0.5 font-data text-[11px] sm:text-[12px]">
-          <span className="inline-flex items-center gap-2 text-ink">
-            <svg width="24" height="6" aria-hidden="true">
-              <line
-                x1="0"
-                y1="3"
-                x2="24"
-                y2="3"
-                stroke="var(--color-muted)"
-                strokeWidth="1.8"
-                strokeDasharray="5 4"
-              />
-            </svg>
-            {t.overallFrontier}
-          </span>
-          <span className="inline-flex items-center gap-2 font-medium text-accent-ink">
-            <svg width="24" height="6" aria-hidden="true">
-              <line
-                x1="0"
-                y1="3"
-                x2="24"
-                y2="3"
-                stroke="var(--color-accent)"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-            </svg>
-            {t.openWeightFrontier}
-          </span>
-          <span className="inline-flex items-center gap-4 border-l border-line pl-4 text-muted">
-            <button
-              type="button"
-              onClick={() => toggleWeightGroup("closed")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 transition-colors ${
-                allClosedHidden ? "text-faint line-through hover:text-muted" : "hover:text-ink"
-              }`}
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <circle
-                  cx="6"
-                  cy="6"
-                  r="4.5"
-                  fill="var(--color-muted)"
-                  opacity={allClosedHidden ? 0.35 : 1}
-                />
-              </svg>
-              {t.closedModelsCount.replace("{count}", String(closedCount))}
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleWeightGroup("open")}
-              className={`inline-flex cursor-pointer items-center gap-1.5 transition-colors ${
-                allOpenHidden ? "text-faint line-through hover:text-muted" : "hover:text-accent-ink"
-              }`}
-            >
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                <circle
-                  cx="6"
-                  cy="6"
-                  r="4.8"
-                  fill="var(--color-accent)"
-                  opacity={allOpenHidden ? 0.35 : 1}
-                />
-                <circle cx="6" cy="6" r="1.9" fill="var(--color-bg)" />
-              </svg>
-              {t.openWeightModelsCount.replace("{count}", String(openCount))}
-            </button>
-          </span>
-        </div>
-      )}
-
-      {/* Row 2: clickable company bar (after Razavi Bench's provider legend). */}
-      <VendorFilterBar
-        vendors={vendors}
-        hiddenVendors={hiddenVendors}
-        onToggle={toggleVendor}
-        onShowAll={showAllVendors}
-        onClearAll={clearAllVendors}
-        className="mb-1.5"
-      />
-
-      {plottedEntries ? (
-        <Chart
-          edition={edition}
-          pinned={pinned}
-          entries={plottedEntries}
-          metric={metric}
-          labelsMode={labelsMode}
-          vendorFiltered={anyVendorHidden}
-          allVendorsHidden={allVendorsHidden}
-          activeId={activeId}
-          onActivate={onActivate}
-          onClear={onClear}
-        />
-      ) : (
-        <ChartSkeleton />
-      )}
-      {/* The settling trace sits under the plot, clear of the x-axis title. */}
-      <div className="mt-2 -mb-4">
+      {/* The settling trace sits below the plot and its ticks. */}
+      <div className="mt-2 -mb-6 opacity-30">
         <Waveform />
       </div>
     </section>
-  );
-}
-
-function ChartSkeleton() {
-  return (
-    <div className="scatter-frame pb-2 sm:pb-6">
-      <div className="scatter-plot animate-pulse bg-raised/40" />
-    </div>
   );
 }
 
@@ -563,6 +550,7 @@ function placeLabels(
   layout: ChartLayout,
   compact = false,
   reserved: Rect[] = [],
+  labelScale = 1,
 ): LabelPlacement[] {
   const { plotLeft, plotTop, plotWidth, plotHeight, svgWidth } = layout;
   const [min, max] = metric.domain;
@@ -606,7 +594,7 @@ function placeLabels(
     }
     const x = px(p);
     const y = py(p);
-    const w = chartLabelWidth(p.displayText, p.effort, p.showEffort, compact);
+    const w = chartLabelWidth(p.displayText, p.effort, p.showEffort, compact) * labelScale;
     const h = compact ? 11 : 13;
     const pad = compact ? 8 : 10;
     const up = compact ? 11 : 12;
@@ -937,6 +925,21 @@ function Chart({
   const { t } = useLocale();
   const narrow = useIsNarrow();
   const [chartRef, chartSize] = useChartSize<HTMLDivElement>({ w: 1088, h: 460 });
+
+  // Measure the space taken by translated text and wrapping filters. Use document
+  // coordinates so scrolling the page never changes the chart's height.
+  useLayoutEffect(() => {
+    const plot = chartRef.current;
+    if (!plot) return;
+    const measure = () => {
+      const top = Math.round(plot.getBoundingClientRect().top + window.scrollY);
+      plot.style.setProperty("--plot-top", `${top}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    document.querySelectorAll(".home-hero, #chart .scatter-toolbar").forEach((el) => observer.observe(el));
+    measure();
+    return () => observer.disconnect();
+  }, [chartRef]);
   const [hover, setHover] = useState<{ entry: ChartPoint; cx: number; cy: number } | null>(null);
 
   const yAxisWidth = narrow ? 32 : 44;
@@ -962,7 +965,12 @@ function Chart({
   const px = (x: number) => layout.plotLeft + xNorm(x) * layout.plotWidth;
   const py = (score: number) => layout.plotTop + (1 - score / Y_MAX) * layout.plotHeight;
   const yTicks = [0, 20, 40, 60, 80, 100];
-  const tickFontSize = narrow ? 9 : 10;
+  const tickFontSize = narrow ? 9 : 11.5;
+  // Keep the full month series and score labels in the tablet layout.
+  const dateSize = metric.tickLabels?.length && !narrow
+    ? Math.min(tickFontSize, layout.plotWidth / metric.tickLabels.length / 5)
+    : tickFontSize;
+  const labelScale = metric.timeline && !narrow && layout.plotWidth < 540 ? 0.875 : 1;
 
   const rawPoints = entries
     .map((e) => ({
@@ -1115,6 +1123,7 @@ function Chart({
       ...(caption ? [caption.rect] : []),
       ...frontierRects,
     ],
+    labelScale,
   );
   const placements: LabelPlacement[] = [];
   order.forEach((i, k) => {
@@ -1150,15 +1159,15 @@ function Chart({
   }
 
   return (
-    <div className="scatter-frame pb-2 sm:pb-6">
+    <>
       <div
         ref={chartRef}
-        className="scatter-plot relative cursor-default font-data"
+        className="scatter-plot relative cursor-default"
         onClick={clearAll}
       >
         {caption && (
           <div
-            className="pointer-events-none absolute z-[1] hidden items-center gap-1.5 text-accent sm:flex"
+            className="pointer-events-none absolute z-[1] hidden items-center gap-1.5 text-accent-ink sm:flex"
             style={
               caption.corner === "left"
                 ? { left: caption.rect.x, top: caption.rect.y }
@@ -1175,14 +1184,14 @@ function Chart({
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="font-sans text-[16px] italic tracking-wide">
+            <span className="text-sm font-medium">
               {t.moreEfficient}
             </span>
           </div>
         )}
         {allVendorsHidden && (
           <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center">
-            <span className="border border-line bg-surface/90 px-3 py-1.5 font-data text-[11px] text-muted">
+            <span className="plot-empty">
               {t.chartEmptyCompanies}
             </span>
           </div>
@@ -1192,6 +1201,7 @@ function Chart({
           height={layout.svgHeight}
           className="block overflow-visible"
           role="img"
+          fontSize={narrow ? 8.5 : `calc(var(--plot-note) * ${labelScale})`}
           aria-label={t[metric.axisLabelKey]}
         >
           {/* Shaded Closed-vs-Open frontier gap band */}
@@ -1199,8 +1209,8 @@ function Chart({
             <polygon
               data-frontier="gap-band"
               points={gapPolygon}
-              fill="var(--color-accent)"
-              fillOpacity={0.055}
+              fill="var(--cfe-soft)"
+              fillOpacity={0.72}
             />
           )}
 
@@ -1212,8 +1222,8 @@ function Chart({
               y1={layout.plotTop}
               x2={px(tv)}
               y2={plotBottom}
-              stroke="var(--color-line-soft)"
-              strokeDasharray="2 5"
+              stroke="var(--cfe-line)"
+              strokeDasharray="2 3"
             />
           ))}
           {yTicks.map((tv) => (
@@ -1223,8 +1233,8 @@ function Chart({
               y1={py(tv)}
               x2={plotRight}
               y2={py(tv)}
-              stroke="var(--color-line-soft)"
-              strokeDasharray="2 5"
+              stroke="var(--cfe-line)"
+              strokeDasharray="2 3"
             />
           ))}
           {/* Axes */}
@@ -1233,25 +1243,26 @@ function Chart({
             y1={layout.plotTop}
             x2={layout.plotLeft}
             y2={plotBottom}
-            stroke="var(--color-faint)"
+            stroke="var(--plot-axis)"
           />
           <line
             x1={layout.plotLeft}
             y1={plotBottom}
             x2={plotRight}
             y2={plotBottom}
-            stroke="var(--color-faint)"
+            stroke="var(--plot-axis)"
           />
           {metric.ticks.map((tv) => (
             <g key={`tx-${tv}`}>
-              <line x1={px(tv)} y1={plotBottom} x2={px(tv)} y2={plotBottom + 5} stroke="var(--color-faint)" />
+              <line x1={px(tv)} y1={plotBottom} x2={px(tv)} y2={plotBottom + 5} stroke="var(--plot-axis)" />
               {!metric.tickLabels && (
                 <text
                   x={px(tv)}
                   y={plotBottom + 8}
+                  dy={narrow ? 0 : 3}
                   textAnchor="middle"
                   dominantBaseline="hanging"
-                  fill="var(--color-faint)"
+                  fill="var(--cfe-quiet)"
                   fontSize={tickFontSize}
                   fontFamily="var(--font-data)"
                 >
@@ -1267,10 +1278,11 @@ function Chart({
                 key={`tl-${label.at}`}
                 x={px(label.at)}
                 y={plotBottom + 8}
+                dy={narrow ? 0 : 3}
                 textAnchor="middle"
                 dominantBaseline="hanging"
-                fill="var(--color-faint)"
-                fontSize={tickFontSize}
+                fill="var(--cfe-quiet)"
+                fontSize={dateSize}
                 fontFamily="var(--font-data)"
               >
                 {label.text}
@@ -1278,13 +1290,13 @@ function Chart({
             ))}
           {yTicks.map((tv) => (
             <g key={`ty-${tv}`}>
-              <line x1={layout.plotLeft - 5} y1={py(tv)} x2={layout.plotLeft} y2={py(tv)} stroke="var(--color-faint)" />
+              <line x1={layout.plotLeft - 5} y1={py(tv)} x2={layout.plotLeft} y2={py(tv)} stroke="var(--plot-axis)" />
               <text
                 x={layout.plotLeft - 8}
                 y={py(tv)}
                 textAnchor="end"
                 dominantBaseline="central"
-                fill="var(--color-faint)"
+                fill="var(--cfe-quiet)"
                 fontSize={tickFontSize}
                 fontFamily="var(--font-data)"
               >
@@ -1292,18 +1304,10 @@ function Chart({
               </text>
             </g>
           ))}
-          {!narrow && (
-            <text
-              x={layout.plotLeft + layout.plotWidth / 2}
-              y={plotBottom + 33}
-              textAnchor="middle"
-              fill="var(--color-faint)"
-              fontSize={12}
-              fontFamily="var(--font-data)"
-            >
-              {t[metric.axisLabelKey]}
-            </text>
-          )}
+          <g className="plot-axis-titles">
+            <text x={layout.plotLeft} y={-14}>{t.colPassAt1}</text>
+            <text x={plotRight} y={-14} textAnchor="end">{t[metric.axisLabelKey]}</text>
+          </g>
 
           {/* Stepped Frontier Lines */}
           {frontierPath && (
@@ -1311,9 +1315,9 @@ function Chart({
               data-frontier="overall"
               d={frontierPath}
               fill="none"
-              stroke="var(--color-muted)"
-              strokeWidth={1.75}
-              strokeDasharray="5 4"
+              stroke="var(--plot-overall)"
+              strokeWidth={1.6}
+              strokeDasharray="6 5"
             />
           )}
           {openFrontierPath && (
@@ -1321,7 +1325,7 @@ function Chart({
               data-frontier="open-weight"
               d={openFrontierPath}
               fill="none"
-              stroke="var(--color-accent)"
+              stroke="var(--cfe-accent)"
               strokeWidth={2.3}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -1334,8 +1338,8 @@ function Chart({
               x={plotRight + 8}
               y={endOverallY}
               dominantBaseline="central"
-              fill="var(--color-muted)"
-              fontSize={10.5}
+              fill="var(--plot-overall)"
+              fontSize={11.5}
               fontWeight={600}
               fontFamily="var(--font-data)"
             >
@@ -1347,9 +1351,9 @@ function Chart({
               x={plotRight + 8}
               y={endOpenY}
               dominantBaseline="central"
-              fill="var(--color-accent-ink)"
-              fontSize={10.5}
-              fontWeight={700}
+              fill="var(--cfe-accent)"
+              fontSize={11.5}
+              fontWeight={600}
               fontFamily="var(--font-data)"
             >
               {t.endOpen.replace("{score}", `${lastOpen.score.toFixed(1)}%`)}
@@ -1386,11 +1390,11 @@ function Chart({
         )}
       </div>
       {narrow && activeEntry && (
-        <div className="mt-2 border border-line bg-raised">
+        <div className="mt-4">
           <ChartTooltip entry={activeEntry} edition={edition} pinned={pinned} />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -1417,7 +1421,7 @@ function Dot({
   onActivate,
   onHover,
 }: DotProps) {
-  const color = payload?.fill ?? "var(--color-accent)";
+  const color = payload?.fill ?? "var(--cfe-accent)";
   const dimmed = activeId != null && payload?.id !== activeId;
   const focused = activeId != null && payload?.id === activeId;
   const displayText = payload?.displayText ?? payload?.model ?? "";
@@ -1430,17 +1434,16 @@ function Dot({
   const baseR = focused || hovered ? (compact ? 5.5 : 6.5) : compact ? 4.5 : 5.2;
   const r = role === "open" ? baseR + 1.4 : role === "overall" ? baseR + 1.1 : baseR;
 
-  const modelSize = compact ? 8.5 : 11;
   const effortSize = compact ? 7.5 : 10;
   const effortGap = compact ? COMPACT_EFFORT_GAP : EFFORT_LABEL_GAP;
 
   const labelFill = timeline
     ? role === "open"
-      ? "var(--color-accent-ink)"
+      ? "var(--cfe-accent)"
       : role === "overall"
-        ? "var(--color-ink)"
-        : "var(--color-muted)"
-    : color;
+        ? "var(--cfe-ink)"
+        : "var(--cfe-muted)"
+    : `color-mix(in srgb, ${color} 55%, var(--cfe-ink))`;
   const labelWeight = timeline && !role ? 500 : 600;
 
   return (
@@ -1469,15 +1472,12 @@ function Dot({
           y1={cy + (payload.leader.dy / Math.hypot(payload.leader.dx, payload.leader.dy)) * (r + 2)}
           x2={cx + payload.leader.dx}
           y2={cy + payload.leader.dy}
-          stroke="var(--color-faint)"
+          stroke="var(--plot-axis)"
           strokeWidth={1}
         />
       )}
-      {timeline && role === "open" && (
-        <circle cx={cx} cy={cy} r={r + 3.5} fill="var(--color-accent)" fillOpacity={0.16} />
-      )}
-      {timeline && role === "overall" && (
-        <circle cx={cx} cy={cy} r={r + 3} fill="var(--color-muted)" fillOpacity={0.12} />
+      {(focused || hovered) && (
+        <circle cx={cx} cy={cy} r={r + 4} fill={color} fillOpacity={0.24} pointerEvents="none" />
       )}
       <circle
         cx={cx}
@@ -1486,15 +1486,15 @@ function Dot({
         fill={color}
         stroke={
           timeline && role === "open"
-            ? "var(--color-accent)"
+            ? "var(--cfe-accent)"
             : timeline && role === "overall"
-              ? "var(--color-ink)"
-              : "var(--color-bg)"
+              ? "var(--plot-overall)"
+              : "var(--cfe-surface)"
         }
         strokeWidth={timeline && role ? 1.8 : 1.4}
       />
       {timeline && isOpen && (
-        <circle cx={cx} cy={cy} r={compact ? 1.6 : 2.1} fill="var(--color-bg)" />
+        <circle cx={cx} cy={cy} r={compact ? 1.6 : 2.1} fill="var(--cfe-surface)" />
       )}
       {!payload?.hidden && (
         <text
@@ -1502,11 +1502,10 @@ function Dot({
           y={ly}
           textAnchor={anchor}
           fill={labelFill}
-          stroke="var(--color-bg)"
+          stroke="var(--cfe-surface)"
           strokeWidth={3.5}
           strokeLinejoin="round"
           paintOrder="stroke"
-          fontSize={modelSize}
           fontFamily="var(--font-data)"
           fontWeight={labelWeight}
         >
@@ -1534,42 +1533,42 @@ function ChartTooltip({
   const { t } = useLocale();
   const logo = vendorLogo(e.vendor);
   return (
-    <div className="px-3 py-2.5 shadow-xl sm:border sm:border-line sm:bg-raised">
+    <div className="plot-tooltip" role="tooltip">
       <div className="flex items-center gap-1.5">
         {logo ? (
-          <img src={logo} alt={e.vendor} className="size-3.5" />
+          <img src={logo} alt={e.vendor} className="size-4 rounded-sm bg-white p-0.5" />
         ) : (
           <span className="size-1.5 rounded-full" style={{ background: e.fill }} />
         )}
         <a
           href={withBase(modelPath(e.id, edition, pinned))}
-          className="pointer-events-auto font-data text-[12px] font-semibold underline-offset-2 hover:text-accent hover:underline"
+          className="pointer-events-auto font-semibold underline-offset-2 hover:underline"
         >
           {e.model}
         </a>
         {e.effort && (
-          <span className="font-data text-[10px] text-faint">[{e.effort}]</span>
+          <span className="plot-effort">[{e.effort}]</span>
         )}
       </div>
-      <dl className="mt-1.5 grid grid-cols-2 gap-x-5 gap-y-0.5 font-data text-[11px] text-muted">
+      <dl>
         <dt>{t.tipPassAt1}</dt>
-        <dd className="text-right text-ink">{formatPassRate(e.passAt1)}</dd>
+        <dd>{formatPassRate(e.passAt1)}</dd>
         <dt>{t.tipSpecScore}</dt>
-        <dd className="text-right text-ink">{formatPercent(e.specScore)}</dd>
+        <dd>{formatPercent(e.specScore)}</dd>
         <dt>{t.tipOutTokens}</dt>
-        <dd className="text-right text-ink">{formatTokens(e.avgOutputTokens)}</dd>
+        <dd>{formatTokens(e.avgOutputTokens)}</dd>
         <dt>{t.tipAvgSteps}</dt>
-        <dd className="text-right text-ink">{e.avgSteps}</dd>
+        <dd>{e.avgSteps}</dd>
         <dt>{t.tipAvgTime}</dt>
-        <dd className="text-right text-ink">{formatMinutes(e.avgMinutes)}</dd>
+        <dd>{formatMinutes(e.avgMinutes)}</dd>
         <dt>{t.tipEstCost}</dt>
-        <dd className="text-right text-ink">
+        <dd>
           {e.avgCostUsd == null ? "—" : `$${e.avgCostUsd.toFixed(2)}`}
         </dd>
         {e.releaseDate && (
           <>
             <dt>{t.tipReleased}</dt>
-            <dd className="text-right text-ink">{e.releaseDate}</dd>
+            <dd>{e.releaseDate}</dd>
           </>
         )}
       </dl>

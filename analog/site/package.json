@@ -16,9 +16,11 @@
     "test:ui": "node scripts/click-test.mjs"
   },
   "dependencies": {
+    "@ant-design/cssinjs": "~2.1.2",
+    "@ant-design/icons": "^6.3.4",
     "@fontsource-variable/google-sans-code": "^5.3.0",
-    "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/space-grotesk": "^5.3.1",
+    "antd": "^6.7.4",
     "dompurify": "^3.2.6",
     "katex": "^0.19.1",
     "marked": "^18.0.7",

@@ -51,7 +51,7 @@ export default function ModelDetailPage({
     <div className="mx-auto max-w-6xl px-5 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
       <Link
         href={editionHomePath(edition, pinned)}
-        className="inline-flex min-h-9 items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
+        className="cfe-action"
       >
         <span aria-hidden="true">←</span> {t.modelResultsBack}
       </Link>
@@ -229,7 +229,7 @@ function ModelStep({
     <Link
       href={modelPath(peer.id, edition, pinned)}
       title={name}
-      className="flex size-9 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-ink/30 hover:text-ink"
+      className="cfe-action cfe-action-icon"
     >
       <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
         <path
@@ -456,7 +456,7 @@ function TaskTable({
                 onClick={() => setFilter(item.id)}
               >
                 {item.label}{" "}
-                <span className="text-faint">{tasks.filter((task) => matches(task, item.id)).length}</span>
+                <span className="count">{tasks.filter((task) => matches(task, item.id)).length}</span>
               </SegmentButton>
             ))}
           </Segmented>
@@ -537,7 +537,7 @@ function TaskTable({
 
 function Segmented({ children }: { children: ReactNode }) {
   return (
-    <div className="flex max-w-full overflow-x-auto rounded-lg border border-line p-0.5 font-data text-[11px]">
+    <div className="cfe-segments">
       {children}
     </div>
   );
@@ -556,9 +556,7 @@ function SegmentButton({
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-md px-2.5 py-1.5 transition-colors ${
-        active ? "bg-raised text-ink" : "text-muted hover:text-ink"
-      }`}
+      aria-pressed={active}
     >
       {children}
     </button>

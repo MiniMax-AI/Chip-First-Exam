@@ -46,7 +46,7 @@ export default function TrialDetailPage({
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
       <Link
         href={`${tasksPath}/${taskId}`}
-        className="inline-flex min-h-9 items-center gap-1.5 text-[15px] text-muted transition-colors hover:text-ink"
+        className="cfe-action"
       >
         <span aria-hidden="true">←</span> {t.backToTask}
       </Link>
@@ -158,19 +158,14 @@ function TrialBody({
         <Stat label={t.trialStatDuration} value={fmtDuration(trial.durationMs)} />
       </dl>
 
-      <div className="sticky top-12 z-20 -mx-4 mt-6 border-b border-line bg-bg/90 backdrop-blur-sm sm:-mx-8 sm:mt-8 sm:px-0">
-        <div className="flex gap-x-1 overflow-x-auto overscroll-x-contain px-4 font-data text-[13px] [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-x-5 sm:overflow-visible sm:px-8 sm:text-[14px] [&::-webkit-scrollbar]:hidden">
+      <div className="sticky top-[var(--header-height)] z-20 -mx-4 mt-6 border-b border-line bg-bg/90 backdrop-blur-sm sm:-mx-8 sm:mt-8 sm:px-0">
+        <div className="cfe-tab-row px-4 sm:px-8">
           {tabs.map(({ id, label }) => (
             <button
               key={id}
               type="button"
               onClick={() => onTab(id)}
               aria-pressed={tab === id}
-              className={`-mb-px shrink-0 border-b-2 px-2 py-2.5 transition-colors sm:px-0 ${
-                tab === id
-                  ? "border-accent text-accent"
-                  : "border-transparent text-muted hover:text-ink"
-              }`}
             >
               {label}
             </button>
@@ -272,9 +267,7 @@ function CircuitMetricRow({ gate }: { gate: TrialGate }) {
         onClick={() => expandable && setOpen((v) => !v)}
         disabled={!expandable}
         aria-expanded={expandable ? open : undefined}
-        className={`flex w-full flex-col gap-1 px-3 py-2.5 text-left font-data ${
-          expandable ? "cursor-pointer hover:bg-raised/60" : "cursor-default"
-        }`}
+        className="cfe-list-action flex w-full flex-col gap-1 px-3 py-2.5 text-left"
       >
         <div className="flex items-baseline gap-2">
           <span className="min-w-0 flex-1 break-words text-[12px] text-muted sm:text-[13px]">
@@ -517,7 +510,7 @@ function EventBlock({ event }: { event: TrajEvent }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full min-h-9 items-baseline gap-2 text-left font-data text-[12px]"
+        className="cfe-list-action flex w-full items-baseline gap-2 px-2 py-1.5 text-left"
         aria-expanded={open}
       >
         <span className="w-3 shrink-0 text-faint" aria-hidden="true">

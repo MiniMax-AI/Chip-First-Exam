@@ -13,6 +13,7 @@ import { Link } from "../lib/router";
 import { taskCategoryLabel, V2_CATEGORY_ORDER } from "../lib/taskCategories";
 import { useJson } from "../lib/useData";
 import type { TaskIndex, TaskIndexEntry } from "../lib/types";
+import { FilterChips } from "../design-system/FilterChips";
 import { TaskCardAuthors } from "./TaskAuthors";
 
 export type V2VerificationMode = "pvt" | "pvt-mc" | "nominal";
@@ -71,10 +72,8 @@ const V2_SHORT_CATEGORY_ZH: Record<string, string> = {
 };
 
 const V2_BADGE_STYLE: Record<string, string> = {
-  // PDK (solid)
-  sky130: "bg-[#2563eb] text-white",
-  // Simulator (outline)
-  ngspice: "border border-[#0d9488] text-[#0f766e]",
+  sky130: "bg-bg text-muted",
+  ngspice: "bg-bg text-muted",
   // Categories (curated soft tints matching V3 palette)
   "amplifiers-filters": "bg-[#cffafe] text-[#155e75]",
   "data-converters": "bg-[#d1fae5] text-[#065f46]",
@@ -88,17 +87,17 @@ const V2_BADGE_STYLE: Record<string, string> = {
 };
 
 const V2_CATEGORY_COLOR: Record<string, string> = {
-  "amplifiers-filters": "#1fa2bf",
-  "data-converters": "#2f9e72",
-  "power-references": "#e0574b",
-  "sampling-switched-capacitor": "#8bb031",
-  "rf-clock-high-speed": "#ef8a35",
+  "amplifiers-filters": "#248fb1",
+  "data-converters": "#25a583",
+  "power-references": "#e35e50",
+  "sampling-switched-capacitor": "#98af3b",
+  "rf-clock-high-speed": "#ef9439",
 };
 
 const V2_VERIFICATION_COLOR: Record<V2VerificationMode, string> = {
-  pvt: "#4f46e5",
-  "pvt-mc": "#7c3aed",
-  nominal: "#64748b",
+  pvt: "#505cdd",
+  "pvt-mc": "#8941ba",
+  nominal: "#8c97aa",
 };
 
 const PASS_RATE_BINS: Array<[number, number, string]> = [
@@ -146,7 +145,7 @@ function V2Badge({
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") activate(event);
       }}
-      className={`${base} cursor-pointer transition hover:brightness-95 ${
+      className={`${base} cursor-pointer transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
         only ? "ring-2 ring-ink/60 ring-offset-1 ring-offset-bg" : ""
       }`}
     >
@@ -271,13 +270,13 @@ function V2CatalogPage({
   );
 
   return (
-    <div className="mx-auto max-w-[90rem] px-5 pt-3 pb-20 sm:px-8 sm:pt-4 sm:pb-24">
-      <h1 className="hero-title">{releaseTitle(edition)}</h1>
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-data text-[12px] text-faint">
+    <div className="site-wrap pt-6 pb-20 sm:pt-8 sm:pb-24">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <h1 className="hero-title">{releaseTitle(edition)}</h1>
+        <p className="font-data text-[13px] text-muted">
           {editionTimeline(edition)[zh ? "zh" : "en"]}
         </p>
-        <div role="tablist" className="flex border border-line font-data text-[11px]">
+        <div role="tablist" className="cfe-segments ml-auto">
           {(["list", "stats"] as const).map((v) => (
             <button
               key={v}
@@ -285,9 +284,6 @@ function V2CatalogPage({
               role="tab"
               aria-selected={view === v}
               onClick={() => setView(v)}
-              className={`h-7 px-3 transition-colors ${
-                view === v ? "bg-accent-soft text-accent" : "text-muted hover:text-ink"
-              }`}
             >
               {v === "list" ? (zh ? "列表" : "List") : zh ? "统计" : "Stats"}
             </button>
@@ -295,7 +291,7 @@ function V2CatalogPage({
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-3">
+      <div className="mt-5 flex flex-wrap items-start gap-x-6 gap-y-2 border-t border-line pt-4">
         <ChipGroup
           label={zh ? "分类" : "Category"}
           values={V2_CATEGORY_ORDER.filter((c) => categoryCounts.has(c) || tasks.length === 0)}
@@ -352,7 +348,7 @@ function V2CatalogPage({
               {t.tasksNoCategoryResults}
             </p>
           ) : (
-            <V2CatalogCards tasks={visibleTasks} detailBase={tasksPath} zh={zh} t={t} />
+            <V2CatalogList tasks={visibleTasks} detailBase={tasksPath} zh={zh} t={t} />
           ))}
       </V2BadgeFilterContext.Provider>
     </div>
@@ -381,31 +377,20 @@ function ChipGroup({
     onChange(next);
   }
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className="font-data text-[11px] text-faint">{label}</span>
-      {values.map((value) => {
-        const active = selected.has(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            onClick={() => toggle(value)}
-            aria-pressed={active}
-            className={`h-7 border px-2 font-data text-[11px] transition-colors ${
-              active
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line text-muted hover:border-accent hover:text-ink"
-            }`}
-          >
-            {format(value)} <span className="text-faint">{counts.get(value) ?? 0}</span>
-          </button>
-        );
-      })}
+    <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:first:basis-full">
+      <span className="shrink-0 text-xs font-semibold text-muted sm:leading-8">{label}</span>
+      <FilterChips
+        variant="filter"
+        label={label}
+        options={values.map((value) => ({ value, label: format(value), count: counts.get(value) ?? 0 }))}
+        selected={[...selected]}
+        onChange={(_, value) => toggle(value)}
+      />
     </div>
   );
 }
 
-function V2CatalogCards({
+function V2CatalogList({
   tasks,
   detailBase,
   zh,
@@ -417,42 +402,53 @@ function V2CatalogCards({
   t: Messages;
 }) {
   return (
-    <ul className="mt-8 grid grid-cols-1 border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {tasks.map((task) => {
-        const verMode = v2VerificationMode(task);
-        return (
-          <li key={task.id} className="border-r border-b border-line">
-            <Link
-              href={`${detailBase}/${task.id}`}
-              className="group flex h-full flex-col px-4 py-4 transition-colors hover:bg-raised/35 sm:px-5 sm:py-5"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="min-w-0 truncate font-data text-[11px] leading-5 text-faint">
-                  {task.id}
+    <div className="mt-5 border-t border-line">
+      <div className="catalog-row catalog-heading" aria-hidden="true">
+        <span>{zh ? "任务名称" : "Task"}</span>
+        <span>{zh ? "电路分类" : "Category"}</span>
+        <span>{zh ? "验证条件" : "Verification"}</span>
+        <span>{zh ? "PDK / 仿真器" : "PDK / Simulator"}</span>
+        <span>{zh ? "通过次数" : "Trials passed"}</span>
+      </div>
+      <ul>
+        {tasks.map((task) => {
+          const verMode = v2VerificationMode(task);
+          return (
+            <li key={task.id} className="border-b border-line-soft">
+              <Link
+                href={`${detailBase}/${task.id}`}
+                className="catalog-row group transition-colors hover:bg-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+              >
+                <span className="mb-1 flex min-w-0 basis-full flex-col gap-1 lg:mb-0">
+                  <span className="text-sm font-semibold text-[#285d94] underline decoration-current/25 underline-offset-4 group-hover:decoration-current">
+                    {displayV2Title(task.title)}
+                  </span>
+                  <span className="line-clamp-3 leading-relaxed text-muted">{task.description}</span>
+                  <span className="flex min-w-0 items-center gap-3 text-[11px] text-faint">
+                    <span className="min-w-0 truncate">{task.id}</span>
+                    <TaskCardAuthors authors={task.authors} />
+                  </span>
                 </span>
-                <TaskCardAuthors authors={task.authors} />
-              </span>
-              <span className="mt-1.5 text-[15px] font-semibold leading-normal tracking-tight group-hover:text-accent">
-                {displayV2Title(task.title)}
-              </span>
-              <span className="mt-2 line-clamp-3 flex-1 text-[13px] leading-relaxed text-muted">
-                {task.description}
-              </span>
-              <span className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-data text-[11px] text-faint">
-                {task.category && (
+                <span>
+                  {task.category && (
+                    <V2Badge
+                      kind="category"
+                      value={task.category}
+                      label={taskCategoryLabel(task.category, t)}
+                    />
+                  )}
+                </span>
+                <span>
                   <V2Badge
-                    kind="category"
-                    value={task.category}
-                    label={taskCategoryLabel(task.category, t)}
+                    kind="verification"
+                    value={verMode}
+                    label={verificationBadgeLabel(verMode)}
                   />
-                )}
-                <V2Badge kind="process" value="sky130" label="Sky130" interactive={false} />
-                <V2Badge kind="simulator" value="ngspice" label="ngspice" interactive={false} />
-                <V2Badge
-                  kind="verification"
-                  value={verMode}
-                  label={verificationBadgeLabel(verMode)}
-                />
+                </span>
+                <span className="flex flex-wrap gap-1 text-[11px]">
+                  <V2Badge kind="process" value="sky130" label="Sky130" interactive={false} />
+                  <V2Badge kind="simulator" value="ngspice" label="ngspice" interactive={false} />
+                </span>
                 {task.trials.total > 0 && (
                   <span
                     title={
@@ -460,19 +456,19 @@ function V2CatalogCards({
                         ? `${task.models} 个评测模型共通过 ${task.trials.passed} / ${task.trials.total} 次运行`
                         : `${task.trials.passed} of ${task.trials.total} trials passed across ${task.models} models`
                     }
-                    className="rounded-sm border border-line bg-raised/50 px-1.5 py-0.5 tabular-nums text-muted"
+                    className="tabular-nums text-ink"
                   >
                     {zh
                       ? `通过 ${task.trials.passed}/${task.trials.total}`
                       : `${task.trials.passed}/${task.trials.total} pass`}
                   </span>
                 )}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -538,8 +534,8 @@ function V2CategoryDonut({
   const active = data.find((d) => d.c === hover);
 
   return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row lg:flex-col xl:flex-row">
-      <div className="relative h-52 w-52 shrink-0 xl:h-56 xl:w-56">
+    <div className="flex flex-col items-center gap-3 sm:flex-row lg:min-h-[260px]">
+      <div className="relative size-52 shrink-0 lg:size-44 xl:size-52">
         <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90 overflow-visible">
           <defs>
             <mask id="v2-donut-mask">
@@ -594,25 +590,25 @@ function V2CategoryDonut({
           )}
         </div>
       </div>
-      <ul className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
+      <ul className="flex w-full min-w-0 flex-1 flex-col">
         {data.map((d) => (
-          <li key={d.c}>
+          <li key={d.c} className="border-b border-line-soft">
             <button
               type="button"
               onMouseEnter={() => setHover(d.c)}
               onMouseLeave={() => setHover(null)}
               onClick={() => onPick({ category: d.c })}
-              className={`flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-[15.5px] sm:text-[16.5px] transition-colors ${
+              className={`cfe-list-action flex w-full items-center gap-2 px-2 py-2 text-left xl:gap-3 ${
                 hover === d.c ? "bg-raised" : ""
               }`}
             >
               <span
-                className="h-3 w-3 shrink-0 rounded-full"
+                className="size-2.5 shrink-0 rounded-full"
                 style={{ background: V2_CATEGORY_COLOR[d.c] }}
               />
-              <span className="flex-1 truncate font-medium text-ink">{taskCategoryLabel(d.c, t)}</span>
+              <span className="flex-1 text-[13px] font-medium text-[#285d94] underline decoration-dotted underline-offset-4">{taskCategoryLabel(d.c, t)}</span>
               <span className="font-data font-semibold tabular-nums text-ink">{d.k}</span>
-              <span className="w-11 text-right font-data text-[13px] tabular-nums text-faint">
+              <span className="w-10 text-right font-data text-[13px] tabular-nums text-muted">
                 {Math.round((d.k / n) * 100)}%
               </span>
             </button>
@@ -634,12 +630,12 @@ function V2VerificationFlow({
 }) {
   const [hover, setHover] = useState<string | null>(null);
   const n = tasks.length;
-  const W = 480;
+  const W = 572;
   const H = 260;
   const NODE = 12;
   const GAP = 12;
-  const LX = 148;
-  const RX = W - 112 - NODE;
+  const LX = 156;
+  const RX = W - 122 - NODE;
 
   const cats = V2_CATEGORY_ORDER.map((c) => ({
     key: c,
@@ -694,7 +690,7 @@ function V2VerificationFlow({
     (zh ? V2_SHORT_CATEGORY_ZH[key] : V2_SHORT_CATEGORY_EN[key]) ?? key;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full overflow-visible">
+    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto max-h-[260px] w-full overflow-visible">
       <defs>
         {links.map((l) => (
           <linearGradient
@@ -753,19 +749,12 @@ function V2VerificationFlow({
           <rect x={LX} y={d.y} width={NODE} height={d.h} rx="3" fill={V2_CATEGORY_COLOR[d.key]} />
           <text
             x={LX - 8}
-            y={d.y + d.h / 2 - 1}
+            y={d.y + d.h / 2}
+            dominantBaseline="middle"
             textAnchor="end"
-            className="fill-ink text-[12.5px] font-semibold"
+            className="fill-muted text-[12.5px] font-medium"
           >
-            {shortCat(d.key)}
-          </text>
-          <text
-            x={LX - 8}
-            y={d.y + d.h / 2 + 13}
-            textAnchor="end"
-            className="fill-faint font-data text-[11px]"
-          >
-            {d.k}
+            {shortCat(d.key)} <tspan className="font-data">{d.k}</tspan>
           </text>
         </g>
       ))}
@@ -780,17 +769,11 @@ function V2VerificationFlow({
           <rect x={RX} y={d.y} width={NODE} height={d.h} rx="3" fill={V2_VERIFICATION_COLOR[d.key]} />
           <text
             x={RX + NODE + 8}
-            y={d.y + d.h / 2 - 1}
-            className="fill-ink text-[12.5px] font-semibold"
+            y={d.y + d.h / 2}
+            dominantBaseline="middle"
+            className="fill-muted text-[12.5px] font-medium"
           >
-            {verificationChipLabel(d.key, zh)}
-          </text>
-          <text
-            x={RX + NODE + 8}
-            y={d.y + d.h / 2 + 13}
-            className="fill-faint font-data text-[11px]"
-          >
-            {d.k}
+            {verificationChipLabel(d.key, zh)} <tspan className="font-data">{d.k}</tspan>
           </text>
         </g>
       ))}
@@ -929,61 +912,54 @@ function V2StatsView({
     ],
   ];
 
-  const card =
-    "rounded-2xl border border-line bg-surface p-5 shadow-[0_18px_40px_-24px_rgba(15,23,42,0.28)] sm:p-7";
-  const title = "text-[15px] font-semibold tracking-tight text-ink";
-  const note = "mt-0.5 text-[13px] text-faint";
+  const title = "text-base font-bold tracking-tight text-ink";
+  const note = "mt-1.5 text-[13px] text-muted";
 
   return (
-    <div className="mt-8 flex flex-col gap-6">
-      <div className="relative overflow-hidden rounded-2xl bg-[#0b1220] px-6 py-8 text-white sm:px-10 sm:py-10">
-        <div aria-hidden="true" className="stats-glow pointer-events-none absolute inset-0" />
-        <dl className="relative grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
-          {figures.map(([label, value, suffix, sub], i) => (
-            <div key={label} className="stats-rise" style={{ animationDelay: `${i * 80}ms` }}>
-              <dt className="font-data text-[11px] uppercase tracking-[0.14em] text-white/50">
-                {label}
-              </dt>
-              <dd className="mt-2 bg-gradient-to-br from-white via-[#c7d2fe] to-[#67e8f9] bg-clip-text text-[46px] font-semibold leading-none tracking-tight tabular-nums text-transparent">
-                <CountUp value={value} suffix={suffix} />
-              </dd>
-              <dd className="mt-2 text-[12px] text-white/60">{sub}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+    <div className="mt-5 flex flex-col gap-6">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 bg-[#f2f4f5] px-4 py-3 sm:grid-cols-3 lg:grid-cols-5">
+        {figures.map(([label, value, suffix, sub], i) => (
+          <div key={label} className="stats-rise" style={{ animationDelay: `${i * 80}ms` }}>
+            <dt className="mr-1.5 inline font-semibold">{label}</dt>
+            <dd className="inline font-bold tabular-nums">
+              <CountUp value={value} suffix={suffix} />
+            </dd>
+            <dd className="mt-1 text-xs text-muted">{sub}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className={card}>
+      <div className="grid gap-6 lg:grid-cols-[44%_1fr] lg:gap-x-[4%]">
+        <section>
           <h2 className={title}>{zh ? "电路分类" : "Circuit categories"}</h2>
           <p className={note}>
             {zh ? "悬停查看，点击筛选。" : "Hover to inspect, click to filter."}
           </p>
-          <div className="mt-5">
+          <div className="mt-4">
             <V2CategoryDonut tasks={tasks} zh={zh} t={t} onPick={onPick} />
           </div>
         </section>
-        <section className={card}>
+        <section>
           <h2 className={title}>{zh ? "分类 → 验证条件" : "Category → verification"}</h2>
           <p className={note}>
             {zh
               ? "条带宽度与题数成正比；点击条带或节点筛选。"
               : "Ribbon width is the task count; click a ribbon or node to filter."}
           </p>
-          <div className="mt-5">
+          <div className="mt-4">
             <V2VerificationFlow tasks={tasks} zh={zh} onPick={onPick} />
           </div>
         </section>
       </div>
 
-      <section className={card}>
+      <section className="border-t border-line pt-5">
         <h2 className={title}>{zh ? "实测通过率分布" : "Empirical pass-rate distribution"}</h2>
         <p className={note}>
           {zh
             ? "按全部评测模型的总运行通过率分组，每个点是一道题（颜色为分类），点击打开题目。"
             : "Tasks grouped by empirical trial pass rate across all evaluated models. Each dot is one task, coloured by category; click to open it."}
         </p>
-        <div className="mt-6">
+        <div className="mt-4">
           <V2PassRateWaffle tasks={tasks} detailBase={detailBase} />
         </div>
       </section>

@@ -1,6 +1,7 @@
 /** Prerender entry: render <App/> for "/" with the latest edition's leaderboard baked in. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createCache, extractStyle, StyleProvider } from "@ant-design/cssinjs";
 import { renderToString } from "react-dom/server";
 import { createElement } from "react";
 import App from "../src/App";
@@ -19,8 +20,11 @@ export function renderHome() {
   (globalThis as Record<string, unknown>).__PRELOADED__ = {
     [url]: leaderboard,
   };
+  const cache = createCache();
+  const html = renderToString(createElement(StyleProvider, { cache }, createElement(App)));
   return {
-    html: renderToString(createElement(App)),
+    html,
+    styles: extractStyle(cache),
     data: { [url]: leaderboard },
   };
 }

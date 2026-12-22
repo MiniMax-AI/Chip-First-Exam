@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LeaderboardEntry } from "../lib/types";
 import { isOpenWeightModel, modelLabel, vendorLogo } from "../lib/format";
-import { useLocale } from "../lib/i18n";
+import { type Messages, useLocale } from "../lib/i18n";
 import { defaultVisibleIds } from "../lib/models";
 
 /**
@@ -10,14 +10,17 @@ import { defaultVisibleIds } from "../lib/models";
  */
 export default function ModelFilter({
   entries,
+  labels,
   selected,
   onChange,
 }: {
   entries: LeaderboardEntry[];
+  labels?: Messages;
   selected: Set<string> | null;
   onChange: (next: Set<string> | null) => void;
 }) {
-  const { t } = useLocale();
+  const { t: siteLabels } = useLocale();
+  const t = labels ?? siteLabels;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -70,89 +73,74 @@ export default function ModelFilter({
   const onlyClosedSelected = closedIds.size > 0 && sameIds(effective, closedIds);
 
   return (
-    // Keep the anchor on the right so `right-0` popups never hang off-screen
-    // after the toolbar wraps on narrow viewports.
-    <div ref={ref} className="relative ml-auto shrink-0">
+    <div ref={ref} className="cfe-model-picker">
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className={`inline-flex min-h-9 items-center gap-1.5 px-0.5 font-data text-[9px] transition-colors hover:text-ink sm:min-h-0 sm:px-0 sm:text-[11px] ${
-          effective.size < entries.length || open ? "text-accent" : "text-muted"
-        }`}
+        className="model-trigger"
+        data-filtered={!allSelected}
       >
         {onlyOpenSelected && (
-          <span
-            data-model-active-badge="open"
-            className="inline-flex items-center gap-1 rounded-sm border border-accent bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink"
-          >
-            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
-              <circle cx="6" cy="6" r="4.8" fill="var(--color-accent)" />
-              <circle cx="6" cy="6" r="1.9" fill="var(--color-bg)" />
+          <span data-model-active-badge="open" title={t.openWeightShort}>
+            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true">
+              <circle cx="6" cy="6" r="4.8" fill="var(--cfe-accent, #047857)" />
+              <circle cx="6" cy="6" r="1.9" fill="#fff" />
             </svg>
             <span>{t.openWeightShort}</span>
           </span>
         )}
         {onlyClosedSelected && (
-          <span
-            data-model-active-badge="closed"
-            className="inline-flex items-center gap-1 rounded-sm border border-[#64748b] bg-[#e2e8f0] px-1.5 py-0.5 font-semibold text-[#1e293b]"
-          >
-            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
+          <span data-model-active-badge="closed" title={t.closedShort}>
+            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden="true">
               <circle cx="6" cy="6" r="4.5" fill="#475569" />
             </svg>
             <span>{t.closedShort}</span>
           </span>
         )}
         <span>
-          {t.models} {effective.size}/{entries.length} {open ? "▴" : "▾"}
+          {t.models} {effective.size}/{entries.length}
         </span>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
       </button>
       {open && (
         <div
           role="listbox"
           aria-label={t.models}
-          className="absolute right-0 z-20 mt-1.5 w-[min(19rem,calc(100vw-2rem))] border border-line bg-raised p-1 shadow-xl"
+          className="model-panel"
         >
-          <div className="flex justify-between px-2 font-data text-[10px]">
+          <div className="model-actions">
             <button
               type="button"
-              className={`min-h-8 transition-colors hover:text-ink ${
-                allSelected ? "font-medium text-accent-ink" : "text-muted"
-              }`}
+              data-selected={allSelected}
               onClick={() => onChange(null)}
             >
               {t.selectAll}
             </button>
             <button
               type="button"
-              className={`min-h-8 transition-colors hover:text-ink ${
-                noneSelected ? "font-medium text-accent-ink" : "text-muted"
-              }`}
+              data-selected={noneSelected}
               onClick={() => onChange(new Set())}
             >
               {t.clear}
             </button>
           </div>
           {openIds.size > 0 && closedIds.size > 0 && (
-            <div className="mb-1 grid grid-cols-2 gap-1 border-b border-line px-1.5 pb-1.5 pt-0.5 font-data text-[10px]">
+            <div className="model-groups">
               <button
                 type="button"
                 data-model-group="open"
                 aria-pressed={onlyOpenSelected}
                 onClick={() => selectWeightGroup("open")}
-                className={`inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 border px-2 py-1 transition-colors ${
-                  onlyOpenSelected
-                    ? "border-accent bg-accent-soft font-medium text-accent-ink"
-                    : "border-line bg-surface text-muted hover:border-accent/60 hover:text-ink"
-                }`}
               >
-                <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
-                  <circle cx="6" cy="6" r="4.8" fill="var(--color-accent)" />
-                  <circle cx="6" cy="6" r="1.9" fill="var(--color-bg)" />
+                <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                  <circle cx="6" cy="6" r="4.8" fill="var(--cfe-accent, #047857)" />
+                  <circle cx="6" cy="6" r="1.9" fill="#fff" />
                 </svg>
-                <span className="truncate">
+                <span>
                   {t.openWeightModelsCount.replace("{count}", String(openIds.size))}
                 </span>
               </button>
@@ -161,35 +149,29 @@ export default function ModelFilter({
                 data-model-group="closed"
                 aria-pressed={onlyClosedSelected}
                 onClick={() => selectWeightGroup("closed")}
-                className={`inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 border px-2 py-1 transition-colors ${
-                  onlyClosedSelected
-                    ? "border-accent bg-accent-soft font-medium text-accent-ink"
-                    : "border-line bg-surface text-muted hover:border-accent/60 hover:text-ink"
-                }`}
               >
-                <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
-                  <circle cx="6" cy="6" r="4.5" fill="var(--color-muted)" />
+                <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                  <circle cx="6" cy="6" r="4.5" fill="var(--cfe-muted, #55637a)" />
                 </svg>
-                <span className="truncate">
+                <span>
                   {t.closedModelsCount.replace("{count}", String(closedIds.size))}
                 </span>
               </button>
             </div>
           )}
-          <ul className="max-h-[min(20rem,50svh)] overflow-y-auto overscroll-contain sm:max-h-72">
+          <ul>
             {entries.map((e) => {
               const logo = vendorLogo(e.vendor);
               return (
                 <li key={e.id}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2.5 py-2 font-data text-[12px] hover:bg-surface sm:min-h-10 sm:px-2 sm:py-1.5 sm:text-[11px]">
+                  <label>
                     <input
                       type="checkbox"
                       checked={effective.has(e.id)}
                       onChange={() => toggle(e.id)}
-                      style={{ accentColor: "var(--color-accent)" }}
                     />
-                    {logo && <img src={logo} alt="" className="size-3.5 shrink-0" />}
-                    <span className="truncate">{modelLabel(e)}</span>
+                    {logo && <img src={logo} alt="" width="14" height="14" />}
+                    <span>{modelLabel(e)}</span>
                   </label>
                 </li>
               );

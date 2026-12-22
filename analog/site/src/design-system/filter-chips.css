@@ -1,0 +1,22 @@
+.cfe-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cfe-chips button {
+  appearance: none; display: inline-flex; align-items: center; gap: 7px;
+  min-height: 32px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  font: 500 13px/20px var(--font-sans); color: var(--cfe-ink, #17212e);
+  background: white; border: 1px solid var(--cfe-line, #d9e0e9);
+}
+.cfe-chips i { width: 8px; height: 8px; border-radius: 50%; }
+.cfe-chips-vendor [aria-pressed=false] { color: var(--cfe-quiet, #667487); border-style: dashed; }
+.cfe-chips-vendor [aria-pressed=false] i { filter: grayscale(1); opacity: .55; }
+.cfe-chips button:hover { background: var(--cfe-soft, #f2f4f7); border-color: var(--cfe-muted, #55637a); }
+.cfe-chips button:focus-visible { outline: 2px solid var(--cfe-focus, #285d94); outline-offset: 2px; }
+
+.cfe-chips-filter { gap: 6px; }
+.cfe-chips-filter button { font-size: 12px; color: var(--color-muted); }
+.cfe-chips-filter button span { font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.cfe-chips-filter [aria-pressed=true] {
+  border-color: var(--color-accent-ink);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+.cfe-chips-filter [aria-pressed=true] span { color: inherit; }
