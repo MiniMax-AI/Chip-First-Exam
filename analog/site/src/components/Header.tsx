@@ -214,7 +214,7 @@ function EditionControl({
         <div
           id={menuId}
           role="listbox"
-          className="absolute top-full left-0 mt-1.5 w-36 rounded-lg border border-line bg-surface p-1.5 shadow-[0_6px_24px_rgb(23_33_46/0.12)]"
+          className="absolute top-full left-0 mt-1.5 grid w-36 gap-0.5 rounded-lg border border-line bg-surface p-1.5 shadow-[0_6px_24px_rgb(23_33_46/0.12)]"
         >
           {EDITIONS.map((item) => {
             const active = item.id === edition;

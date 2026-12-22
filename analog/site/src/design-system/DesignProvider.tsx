@@ -2,8 +2,10 @@ import "./controls.css";
 import "./benchmark.css";
 import type { ReactNode } from "react";
 import ConfigProvider, { type ThemeConfig } from "antd/es/config-provider";
+import CheckOutlined from "@ant-design/icons/es/icons/CheckOutlined";
 import enUS from "antd/es/locale/en_US";
 import zhCN from "antd/es/locale/zh_CN";
+import TaskChevron from "../components/TaskChevron";
 import { useLocale } from "../lib/i18n";
 
 const theme: ThemeConfig = {
@@ -43,7 +45,12 @@ const theme: ThemeConfig = {
 export default function DesignProvider({ children }: { children: ReactNode }) {
   const { locale } = useLocale();
   return (
-    <ConfigProvider theme={theme} locale={locale === "zh" ? zhCN : enUS} wave={{ disabled: true }}>
+    <ConfigProvider
+      theme={theme}
+      locale={locale === "zh" ? zhCN : enUS}
+      select={{ suffix: <TaskChevron />, menuItemSelectedIcon: <CheckOutlined aria-hidden /> }}
+      wave={{ disabled: true }}
+    >
       {children}
     </ConfigProvider>
   );

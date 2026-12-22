@@ -44,7 +44,7 @@ export default function ExperimentSkillPage({ path }: { path: string }) {
   const missing = !route || Boolean(documentKey && !source);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-7 pb-20 sm:px-8 sm:pt-12">
+    <div className="site-wrap pt-7 pb-20 sm:pt-12">
       <header className="border-b border-line pb-6">
         <a href={hrefFor("/#v2-timecourse-results")} className="cfe-action">← Performance Factors</a>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
