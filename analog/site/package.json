@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "check": "tsc -b --noEmit",
     "data:build": "node scripts/build-static-data.mjs",
-    "test": "npm run check && npm run test:public-provenance && npm run test:price-coverage && node scripts/vendor-logo-test.ts && node scripts/published-access-test.ts && node scripts/trajectory-parser-test.ts && node scripts/skill-pages-test.ts && node scripts/model-visibility-test.mjs && node scripts/model-release-display-test.mjs && node scripts/frontier-label-order-test.mjs && node scripts/model-filter-groups-test.mjs && node scripts/v2-tasks-page-test.mjs && node scripts/changelog-test.mjs",
+    "test": "npm run check && npm run test:public-provenance && npm run test:price-coverage && node scripts/format-minutes-test.ts && node scripts/vendor-logo-test.ts && node scripts/published-access-test.ts && node scripts/trajectory-parser-test.ts && node scripts/skill-pages-test.ts && node scripts/model-visibility-test.mjs && node scripts/model-release-display-test.mjs && node scripts/frontier-label-order-test.mjs && node scripts/model-filter-groups-test.mjs && node scripts/v2-tasks-page-test.mjs && node scripts/changelog-test.mjs",
     "test:site": "npm run test",
     "test:public-provenance": "node scripts/public-provenance-check.mjs",
     "test:price-coverage": "node scripts/price-coverage-test.mjs",
