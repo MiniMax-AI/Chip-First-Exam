@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import { parseTrajectorySteps } from "../src/lib/trajectory.ts";
 
+const rawLines = ["null", "[]", '"note"', "false", "4", "{broken"];
+const mixed = parseTrajectorySteps(
+  [
+    JSON.stringify({ response_time: 1000, messages: [{ type: "text", text: "first" }] }),
+    ...rawLines,
+    JSON.stringify({ request_time: 1500, tool_results: [{ content: "ok" }] }),
+  ].join("\n"),
+  { displayOnly: true },
+);
+assert.deepEqual(
+  mixed.slice(1, 1 + rawLines.length).map((step) => step.events),
+  rawLines.map((body) => [{ kind: "raw", body }]),
+);
+assert.equal(mixed.at(-2)?.label, "Tool execution 1");
+assert.equal(mixed.at(-2)?.meta, "0.5s execution");
+assert.equal(mixed.at(-1)?.label, "Model request 2");
+
 const stringSystem = parseTrajectorySteps(
   JSON.stringify({
     type: "initial_prompt",

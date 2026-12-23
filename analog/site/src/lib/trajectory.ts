@@ -47,10 +47,13 @@ export function parseTrajectorySteps(
 
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
-    let row: Record<string, unknown>;
+    let row: unknown;
     try {
-      row = JSON.parse(line) as Record<string, unknown>;
+      row = JSON.parse(line);
     } catch {
+      row = undefined;
+    }
+    if (!isRecord(row)) {
       steps.push({
         id: `raw-${steps.length}`,
         label: "Raw",
