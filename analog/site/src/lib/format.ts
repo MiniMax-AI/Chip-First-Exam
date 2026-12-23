@@ -29,12 +29,13 @@ export function formatTokens(value: number): string {
 }
 
 export function formatMinutes(value: number): string {
-  if (value >= 60) {
-    const hours = Math.floor(value / 60);
-    const minutes = Math.round(value % 60);
+  const total = Math.round(value);
+  if (total >= 60) {
+    const hours = Math.floor(total / 60);
+    const minutes = total % 60;
     return `${hours}h ${minutes.toString().padStart(2, "0")}m`;
   }
-  return `${Math.round(value)}m`;
+  return `${total}m`;
 }
 
 export const VENDOR_COLORS: Record<string, string> = {
